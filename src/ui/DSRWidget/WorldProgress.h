@@ -11,6 +11,7 @@ namespace fssm::ui::dsr {
 enum class WorldPage {
     Progress,   // defeated bosses and NPC states, side by side, each scrolling on its own
     Bonfires,   // lit bonfires, grouped by area
+    Pickups,    // picked up embers and world pickups (by area), side by side like Progress
 };
 
 // One page of a character's world progress.
@@ -30,7 +31,8 @@ private:
     WorldPage m_page;
     std::optional<fssm::parse::dsr::DSRCharacterInfo> m_character;
     // Geometry from the last paint; the lists are not clickable, so dragging them scrolls.
-    // The bonfires page and the bosses use m_scroll, the NPCs m_npcScroll.
+    // The bonfires page, the bosses and the embers use m_scroll, the NPCs and the world
+    // pickups m_npcScroll.
     fssm::ui::PaintedScroll m_scroll {this};
     fssm::ui::PaintedScroll m_npcScroll {this};
 };

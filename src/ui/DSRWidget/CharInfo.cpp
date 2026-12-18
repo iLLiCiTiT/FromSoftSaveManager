@@ -3,6 +3,7 @@
 #include <QMouseEvent>
 #include <QPaintEvent>
 #include <QPainter>
+#include <QStringList>
 #include <QWheelEvent>
 #include <cmath>
 #include <vector>
@@ -43,6 +44,20 @@ namespace {
             if (attunement >= minimum) return count;
         }
         return 0;
+    }
+
+    // Ailments the save keeps (they survive quitting), "None" without any.
+    QString ailmentsText(const fssm::parse::dsr::DSRCharacterInfo& c) {
+        using fssm::parse::dsr::StatusAilment;
+        QStringList names;
+        bool cursed = false;
+        for (const auto& status : c.savedStatuses) {
+            const std::string_view name = fssm::parse::dsr::status_ailment_name(status.ailment);
+            names.append(name.empty() ? QString("SpEffect %1").arg(status.spEffectId) : fromView(name));
+            cursed |= status.ailment == StatusAilment::Curse;
+        }
+        if (c.cursed && !cursed) names.append("Cursed");
+        return names.isEmpty() ? QString("None") : names.join(", ");
     }
 
     const fssm::parse::dsr::BaseItem* findSpell(uint32_t spellId) {
@@ -137,6 +152,7 @@ void CharacterInfoWidget::paintEvent(QPaintEvent* event) {
     };
     const std::vector<StatRow> originRows = {
         {"", "State", c.hollowState == 8 ? "Hollow" : "Human"},
+        {"", "Ailments", ailmentsText(c)},
         {"", "Sex", c.gender == 1 ? "Male" : "Female"},
         {"", "Class", label(DSR_CLASSES, c.classId)},
         {"", "Physique", label(DSR_PHYSIQUE, c.physiqueId)},

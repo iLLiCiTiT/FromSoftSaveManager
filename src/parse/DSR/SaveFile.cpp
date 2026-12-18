@@ -158,6 +158,23 @@ namespace fssm::parse::dsr {
         return done;
     }
 
+    template <typename Entries>
+    static std::vector<bool> flags_set(const CharacterSlot& slot, const Entries& entries) {
+        std::vector<bool> set;
+        set.reserve(entries.size());
+        for (const auto& entry : entries) set.push_back(get_event_flag(slot, entry.flagId).value_or(false));
+        return set;
+    }
+
+    static std::vector<SavedStatus> saved_statuses(const PlayerGameData& player) {
+        std::vector<SavedStatus> statuses;
+        for (const SavedSpEffect& effect : player.savedSpEffects) {
+            if (effect.spEffectId <= 0) continue;
+            statuses.push_back({effect.spEffectId, status_ailment(effect.spEffectId)});
+        }
+        return statuses;
+    }
+
     static std::string_view place_name(uint32_t placeId) {
         auto it = std::lower_bound(PLACE_NAMES.begin(), PLACE_NAMES.end(), placeId,
                                    [](const PlaceName& place, uint32_t id) { return place.id < id; });
@@ -205,6 +222,9 @@ namespace fssm::parse::dsr {
         ci.bleedRes = st.bleedResistance;
         ci.poisonRes = st.poisonResistance;
         ci.curseRes = st.curseResistance;
+
+        ci.savedStatuses = saved_statuses(player);
+        ci.cursed = st.cursed != 0;
 
         ci.faceId = st.faceId;
         ci.hairStyleId = st.hairStyleId;
@@ -280,6 +300,8 @@ namespace fssm::parse::dsr {
         ci.npcStates = npc_states(slot);
         ci.npcStages = npc_stages(slot);
         ci.npcStepsDone = npc_steps_done(slot);
+        ci.pickupsCollected = flags_set(slot, PICKUPS);
+        ci.embersCollected = flags_set(slot, EMBERS);
         return ci;
     }
 

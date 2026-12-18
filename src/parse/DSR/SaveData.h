@@ -70,12 +70,14 @@ namespace fssm::parse::dsr {
     static_assert(sizeof(PlayerGameDataStats) == 0x1a8);
 
     // PlayerGameData+0x1f0, written raw: 9 entries of 16 bytes (ctor inits id = -1).
-    struct PlayerGameDataUnkEntry {
-        int32_t id;
-        uint32_t unk_04;
+    // SpEffects that survive quitting (poison, toxic, parasite eggs, curse, ...), one per
+    // SpEffectParam saveCategory (the entry's index); id -1 when none is active.
+    struct SavedSpEffect {
+        int32_t spEffectId;
+        float unk_04;           // 1.0 on the one sample (an egg-head)
         uint64_t unk_08;
     };
-    static_assert(sizeof(PlayerGameDataUnkEntry) == 0x10);
+    static_assert(sizeof(SavedSpEffect) == 0x10);
 
     // Equip slot order shared by EquipGameData::equipInventoryIndices and ChrAsm.
     enum class EquipSlot : uint8_t {
@@ -204,7 +206,7 @@ namespace fssm::parse::dsr {
     // NS_FRPG::PlayerGameData (variable size because of the trailing vector).
     struct PlayerGameData {
         PlayerGameDataStats stats;
-        std::array<PlayerGameDataUnkEntry, 9> unk_1f0;
+        std::array<SavedSpEffect, 9> savedSpEffects;
         EquipGameData equip;
         FaceData face;
         RepositoryData repository;

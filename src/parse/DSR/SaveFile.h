@@ -8,6 +8,7 @@
 #include "../SL2File.h"
 #include "Items.h"
 #include "SaveData.h"
+#include "StatusEffects.h"
 
 
 namespace fssm::parse::dsr {
@@ -31,6 +32,12 @@ namespace fssm::parse::dsr {
         Alive,
         Hostile,
         Dead,
+    };
+
+    // An active SpEffect kept in the save (PlayerGameData::savedSpEffects).
+    struct SavedStatus {
+        int32_t spEffectId;
+        StatusAilment ailment;
     };
 
     struct DSRCharacterInfo {
@@ -73,6 +80,11 @@ namespace fssm::parse::dsr {
         uint8_t poisonRes;
         uint8_t curseRes;
 
+        // Saved SpEffects (ailments that survive quitting), in save slot order.
+        std::vector<SavedStatus> savedStatuses;
+        // PlayerGameDataStats::cursed, set by the game while cursed.
+        bool cursed = false;
+
         uint8_t faceId;
         uint8_t hairStyleId;
         uint8_t hairColorId;
@@ -111,6 +123,9 @@ namespace fssm::parse::dsr {
         std::vector<std::string_view> npcStages;
         // One per NPC_STEPS entry: any of the step's flags set.
         std::vector<bool> npcStepsDone;
+        // One per PICKUPS / EMBERS entry (WorldProgress.h): pickup flag set.
+        std::vector<bool> pickupsCollected;
+        std::vector<bool> embersCollected;
     };
 
     struct DSRSaveFile {
