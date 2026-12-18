@@ -398,18 +398,16 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
                     break;
                 }
                 case RowKind::AreaLink: {
-                    // The area in view is marked like a selected entry.
+                    // The area in view is brighter; the entry under the pointer has a line
+                    // on its left.
                     m_areaLinks.push_back({full.intersected(clip), row.target});
-                    if (row.done) {
-                        QColor fill = SELECTED_COLOR;
-                        fill.setAlpha(90);
-                        painter.fillRect(full.adjusted(0, px(2), 0, -px(2)), fill);
-                        painter.fillRect(QRect(full.left(), full.top() + px(2), px(6), full.height() - px(4)), SELECTED_COLOR);
+                    if (row.target == m_hoverTarget) {
+                        painter.fillRect(QRect(full.left(), full.top() + px(6), px(4), full.height() - px(12)), Qt::white);
                     }
                     painter.setFont(textFont);
                     const QFontMetrics fm(painter.font());
                     const int valueW = fm.horizontalAdvance(row.value) + px(20);
-                    const QColor color = row.done ? TEXT_COLOR : AREA_COLOR;
+                    const QColor color = row.done ? TEXT_COLOR : DIM_TEXT_COLOR;
                     drawShadowText(painter, full.adjusted(px(20), 0, -valueW, 0), Qt::AlignLeft | Qt::AlignVCenter,
                                    row.text, color);
                     drawShadowText(painter, full.adjusted(0, 0, -px(10), 0), Qt::AlignRight | Qt::AlignVCenter,
@@ -547,9 +545,11 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
         npcPanel = QRect(page.left(), page.bottom() - h + 1, page.width(), h);
     }
     // Each panel's heading stays put; its rows scroll below it.
-    const auto drawProgressPanel = [&](const std::vector<Row>& rows, const QRect& panel, PaintedScroll& scroll) {
-        drawPanelFrame(painter, panel, s * 1.4);
-        const QRect area = panel.adjusted(pad, pad, -pad + px(10), -pad);
+    // Without a frame the panel's rows use its full width.
+    const auto drawProgressPanel = [&](const std::vector<Row>& rows, const QRect& panel, PaintedScroll& scroll,
+                                       bool framed = true) {
+        if (framed) drawPanelFrame(painter, panel, s * 1.4);
+        const QRect area = framed ? panel.adjusted(pad, pad, -pad + px(10), -pad) : panel.adjusted(0, pad, 0, -pad);
         const std::vector<Row> heading(rows.begin(), rows.begin() + 1);
         const std::vector<Row> entries(rows.begin() + 1, rows.end());
         const QRect list = area.adjusted(0, rowHeight(heading.front(), true) + px(8), 0, 0);
@@ -563,8 +563,6 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
         // The list first, so the index can mark the area at its top: the last one that
         // starts at or above it, or the one just clicked while the list stays put.
         const std::vector<Row> rows = pickupRows(c);
-        drawProgressPanel(rows, npcPanel, m_npcScroll);
-        const int value = m_npcScroll.value();
         std::vector<Row> index = {{RowKind::Heading, "Areas", ""}};
         int y = 0;
         for (size_t i = 1; i < rows.size(); ++i) {
@@ -575,6 +573,18 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
             }
             y += rowHeight(rows[i], i == 1);
         }
+        // The index, without a frame, only as wide as its entries; the list takes the rest.
+        const QFontMetrics fm(textFont);
+        int indexW = 0;
+        for (const Row& link : index) {
+            indexW = std::max(indexW, px(20) + fm.horizontalAdvance(link.text) + px(30)
+                                          + fm.horizontalAdvance(link.value) + px(10));
+        }
+        indexW += scrollBarW;
+        const QRect indexPanel(page.left(), page.top(), indexW, page.height());
+        const QRect listPanel(indexPanel.right() + 1 + gap, page.top(), page.width() - indexW - gap, page.height());
+        drawProgressPanel(rows, listPanel, m_npcScroll);
+        const int value = m_npcScroll.value();
         size_t current = 1;
         for (size_t i = 1; i < index.size(); ++i) {
             if (index[i].target <= value + px(4)) current = i;
@@ -585,7 +595,7 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
             }
         }
         if (index.size() > 1) index[current].done = true;
-        drawProgressPanel(index, bossPanel, m_scroll);
+        drawProgressPanel(index, indexPanel, m_scroll, false);
         return;
     }
     drawProgressPanel(bossRows(c), bossPanel, m_scroll);
@@ -627,10 +637,15 @@ void WorldProgressWidget::mousePressEvent(QMouseEvent* event) {
 void WorldProgressWidget::mouseMoveEvent(QMouseEvent* event) {
     if (m_scroll.mouseMove(event) || m_npcScroll.mouseMove(event)) return;
     if (m_page == WorldPage::Pickups && event->buttons() == Qt::NoButton) {
-        if (areaLinkAt(event->position().toPoint()) >= 0) {
+        const int hover = areaLinkAt(event->position().toPoint());
+        if (hover >= 0) {
             setCursor(Qt::PointingHandCursor);
         } else {
             unsetCursor();
+        }
+        if (hover != m_hoverTarget) {
+            m_hoverTarget = hover;
+            update();
         }
     }
     QWidget::mouseMoveEvent(event);
@@ -657,6 +672,10 @@ bool WorldProgressWidget::event(QEvent* event) {
 }
 
 void WorldProgressWidget::leaveEvent(QEvent* event) {
+    if (m_hoverTarget >= 0) {
+        m_hoverTarget = -1;
+        update();
+    }
     m_scroll.leave();
     m_npcScroll.leave();
     QWidget::leaveEvent(event);

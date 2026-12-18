@@ -48,6 +48,8 @@ private:
     // stays there, that area is the one marked (the last areas cannot reach the top).
     int m_clickedTarget = -1;
     int m_clickedValue = -1;
+    // Where the area of the index entry under the pointer starts, or -1.
+    int m_hoverTarget = -1;
     int areaLinkAt(const QPoint& pos) const;
 };
 }
