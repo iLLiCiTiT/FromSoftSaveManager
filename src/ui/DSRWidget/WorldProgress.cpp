@@ -398,16 +398,13 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
                     break;
                 }
                 case RowKind::AreaLink: {
-                    // The area in view is brighter; the entry under the pointer has a line
-                    // on its left.
+                    // The area in view is brighter, the entry under the pointer gold.
                     m_areaLinks.push_back({full.intersected(clip), row.target});
-                    if (row.target == m_hoverTarget) {
-                        painter.fillRect(QRect(full.left(), full.top() + px(6), px(4), full.height() - px(12)), Qt::white);
-                    }
                     painter.setFont(textFont);
                     const QFontMetrics fm(painter.font());
                     const int valueW = fm.horizontalAdvance(row.value) + px(20);
-                    const QColor color = row.done ? TEXT_COLOR : DIM_TEXT_COLOR;
+                    const QColor color = row.target == m_hoverTarget ? GOLD_LIGHT_COLOR
+                        : row.done ? TEXT_COLOR : DIM_TEXT_COLOR;
                     drawShadowText(painter, full.adjusted(px(20), 0, -valueW, 0), Qt::AlignLeft | Qt::AlignVCenter,
                                    row.text, color);
                     drawShadowText(painter, full.adjusted(0, 0, -px(10), 0), Qt::AlignRight | Qt::AlignVCenter,
