@@ -1,7 +1,10 @@
 #pragma once
 
 #include <QWidget>
+#include <QString>
 #include <optional>
+#include <utility>
+#include <vector>
 
 #include "../ScrollHelper.h"
 #include "../../parse/DSR/SaveFile.h"
@@ -21,6 +24,7 @@ public:
     explicit WorldProgressWidget(WorldPage page, QWidget* parent);
     void setCharacter(const fssm::parse::dsr::DSRCharacterInfo* charInfo);
 protected:
+    bool event(QEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
@@ -35,5 +39,7 @@ private:
     // pickups m_npcScroll.
     fssm::ui::PaintedScroll m_scroll {this};
     fssm::ui::PaintedScroll m_npcScroll {this};
+    // Hover texts of the rows painted last, by their visible rect.
+    std::vector<std::pair<QRect, QString>> m_tooltips;
 };
 }
