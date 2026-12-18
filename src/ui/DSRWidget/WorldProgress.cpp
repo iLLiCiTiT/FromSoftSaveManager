@@ -305,6 +305,7 @@ void WorldProgressWidget::setCharacter(const fssm::parse::dsr::DSRCharacterInfo*
         m_npcScroll.reset();
         m_clickedTarget = -1;
         m_clickedValue = -1;
+        m_markedTarget = -1;
     }
     if (charInfo != nullptr) {
         m_character = *charInfo;
@@ -339,6 +340,7 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
     const int detailH = px(32);
     const int stepH = px(36);
     const int itemH = px(40);
+    const int linkH = px(36);
     const int areaH = px(50);
     const int areaGap = px(16);
     const int headingH = px(58);
@@ -352,7 +354,7 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
             case RowKind::Area: return areaGap + areaH;
             case RowKind::NpcStep: return stepH;
             case RowKind::PickupItem: return itemH;
-            case RowKind::AreaLink: return lineH;
+            case RowKind::AreaLink: return linkH;
             default: return row.detail.isEmpty() ? lineH : lineH + detailH;
         }
     };
@@ -400,7 +402,7 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
                 case RowKind::AreaLink: {
                     // The area in view is brighter, the entry under the pointer gold.
                     m_areaLinks.push_back({full.intersected(clip), row.target});
-                    painter.setFont(textFont);
+                    painter.setFont(detailFont);
                     const QFontMetrics fm(painter.font());
                     const int valueW = fm.horizontalAdvance(row.value) + px(20);
                     const QColor color = row.target == m_hoverTarget ? GOLD_LIGHT_COLOR
@@ -543,8 +545,9 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
     }
     // Each panel's heading stays put; its rows scroll below it.
     // Without a frame the panel's rows use its full width.
+    // showTop/showH: a part of the rows (from the first entry) to scroll into view.
     const auto drawProgressPanel = [&](const std::vector<Row>& rows, const QRect& panel, PaintedScroll& scroll,
-                                       bool framed = true) {
+                                       bool framed = true, int showTop = -1, int showH = 0) {
         if (framed) drawPanelFrame(painter, panel, s * 1.4);
         const QRect area = framed ? panel.adjusted(pad, pad, -pad + px(10), -pad) : panel.adjusted(0, pad, 0, -pad);
         const std::vector<Row> heading(rows.begin(), rows.begin() + 1);
@@ -552,6 +555,13 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
         const QRect list = area.adjusted(0, rowHeight(heading.front(), true) + px(8), 0, 0);
         scroll.setGeometry(list, barTrack(list), columnHeight(entries));
         scroll.setStep(3 * lineH);
+        if (showTop >= 0) {
+            if (showTop < scroll.value()) {
+                scroll.setValue(showTop);
+            } else if (showTop + showH > scroll.value() + list.height()) {
+                scroll.setValue(showTop + showH - list.height());
+            }
+        }
         drawColumn(heading, area.adjusted(0, 0, -scrollBarW, 0), area.top(), area);
         drawColumn(entries, list.adjusted(0, 0, -scrollBarW, 0), list.top() - scroll.value(), list);
         scroll.paint(painter, trackColor, GOLD_COLOR);
@@ -571,7 +581,7 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
             y += rowHeight(rows[i], i == 1);
         }
         // The index, without a frame, only as wide as its entries; the list takes the rest.
-        const QFontMetrics fm(textFont);
+        const QFontMetrics fm(detailFont);
         int indexW = 0;
         for (const Row& link : index) {
             indexW = std::max(indexW, px(20) + fm.horizontalAdvance(link.text) + px(30)
@@ -591,8 +601,16 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
                 if (index[i].target == m_clickedTarget) current = i;
             }
         }
-        if (index.size() > 1) index[current].done = true;
-        drawProgressPanel(index, indexPanel, m_scroll, false);
+        // A newly marked entry is scrolled into view; otherwise the index scrolls freely.
+        int showTop = -1;
+        if (index.size() > 1) {
+            index[current].done = true;
+            if (index[current].target != m_markedTarget) {
+                m_markedTarget = index[current].target;
+                showTop = int(current - 1) * linkH;
+            }
+        }
+        drawProgressPanel(index, indexPanel, m_scroll, false, showTop, linkH);
         return;
     }
     drawProgressPanel(bossRows(c), bossPanel, m_scroll);
