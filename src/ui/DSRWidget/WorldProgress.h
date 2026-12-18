@@ -50,6 +50,8 @@ private:
     int m_clickedValue = -1;
     // Where the area of the index entry under the pointer starts, or -1.
     int m_hoverTarget = -1;
+    // The index entry marked last; when another gets marked, the index scrolls to it.
+    int m_markedTarget = -1;
     int areaLinkAt(const QPoint& pos) const;
 };
 }
