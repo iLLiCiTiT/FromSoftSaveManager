@@ -123,50 +123,31 @@ namespace {
         return pickup.source == PickupSource::NpcDrop || pickup.source == PickupSource::EnemyDrop;
     }
 
-    // Hover text of a pickup, or of all pickups one kill drops: where and how they
-    // are obtained, their items and whether they were picked up.
-    QString pickupTooltip(const std::vector<const fssm::parse::dsr::Pickup*>& group, int picked) {
+    // Hover text of a pickup: where and how it is obtained.
+    QString pickupTooltip(const fssm::parse::dsr::Pickup& pickup) {
         using fssm::parse::dsr::PICKUP_AREAS;
-        using fssm::parse::dsr::PICKUP_ITEMS;
         using fssm::parse::dsr::PickupSource;
-        const auto& pickup = *group.front();
         const QString dropper = fromView(pickup.dropper);
-        QString source;
-        switch (pickup.source) {
-            case PickupSource::Corpse: source = "On a corpse"; break;
-            case PickupSource::Chest: source = "In a chest"; break;
-            case PickupSource::EventCorpse:
-                source = "On a corpse that appears later\n(after an NPC's death or a questline step)";
-                break;
-            case PickupSource::NpcDrop:
-                source = dropper.isEmpty() ? "Dropped by an NPC when killed"
-                                           : QString("Dropped by %1 when killed").arg(dropper);
-                break;
-            case PickupSource::EnemyDrop:
-                source = dropper.isEmpty() ? "Dropped once by an enemy" : QString("Dropped once by %1").arg(dropper);
-                break;
-        }
         QStringList lines;
         if (pickup.area < PICKUP_AREAS.size() && pickup.source != PickupSource::NpcDrop) {
             lines.append(fromView(PICKUP_AREAS[pickup.area]));
         }
-        lines.append(source);
-        QStringList items;
-        for (const auto* entry : group) {
-            for (size_t i = entry->firstItem; i < size_t(entry->firstItem) + entry->itemCount && i < PICKUP_ITEMS.size(); ++i) {
-                const auto& item = PICKUP_ITEMS[i];
-                items.append(item.amount > 1 ? QString("%1 x%2").arg(fromView(item.name)).arg(item.amount)
-                                             : fromView(item.name));
-            }
+        switch (pickup.source) {
+            case PickupSource::Corpse: lines.append("On a corpse"); break;
+            case PickupSource::Chest: lines.append("In a chest"); break;
+            case PickupSource::EventCorpse:
+                lines.append(pickup.note.empty() ? QString("On a corpse that appears later (unknown when)")
+                                                 : fromView(pickup.note));
+                break;
+            case PickupSource::NpcDrop:
+                lines.append(dropper.isEmpty() ? "Dropped by an unknown NPC when killed"
+                                               : QString("Dropped by %1 when killed").arg(dropper));
+                break;
+            case PickupSource::EnemyDrop:
+                lines.append(dropper.isEmpty() ? "Dropped once by an unknown enemy"
+                                               : QString("Dropped once by %1").arg(dropper));
+                break;
         }
-        if (items.size() > 1) {
-            lines.append("");
-            lines.append(items);
-        }
-        lines.append("");
-        if (picked == 0) lines.append("Not picked up");
-        else if (picked == int(group.size())) lines.append("Picked up");
-        else lines.append(QString("Picked up %1 of %2").arg(picked).arg(group.size()));
         return lines.join("\n");
     }
 
@@ -181,7 +162,7 @@ namespace {
             Row row{RowKind::Pickup, fromView(EMBERS[i].name), "", done};
             if (EMBERS[i].area < PICKUP_AREAS.size()) row.detail = fromView(PICKUP_AREAS[EMBERS[i].area]);
             for (const auto& pickup : fssm::parse::dsr::PICKUPS) {
-                if (pickup.flagId == EMBERS[i].flagId) row.tooltip = pickupTooltip({&pickup}, done ? 1 : 0);
+                if (pickup.flagId == EMBERS[i].flagId) row.tooltip = pickupTooltip(pickup);
             }
             rows.push_back(row);
             found += done;
@@ -220,14 +201,9 @@ namespace {
                         ++end;
                     }
                 }
-                std::vector<const fssm::parse::dsr::Pickup*> group;
-                int picked = 0;
-                for (size_t g = i; g < end; ++g) {
-                    group.push_back(&PICKUPS[g]);
-                    picked += isDone(g);
-                }
-                const QString tooltip = pickupTooltip(group, picked);
-                const bool groupDone = picked == int(group.size());
+                bool groupDone = true;
+                for (size_t g = i; g < end; ++g) groupDone = groupDone && isDone(g);
+                const QString tooltip = pickupTooltip(PICKUPS[i]);
                 const size_t firstRow = entries.size();
                 for (size_t g = i; g < end; ++g) {
                     const auto& pickup = PICKUPS[g];
