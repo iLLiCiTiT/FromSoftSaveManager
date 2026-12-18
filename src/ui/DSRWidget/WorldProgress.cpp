@@ -118,11 +118,18 @@ namespace {
         return rows;
     }
 
-    // Hover text of a pickup: where and how it is obtained, its items and its flag.
-    QString pickupTooltip(const fssm::parse::dsr::Pickup& pickup, bool done) {
+    bool isDrop(const fssm::parse::dsr::Pickup& pickup) {
+        using fssm::parse::dsr::PickupSource;
+        return pickup.source == PickupSource::NpcDrop || pickup.source == PickupSource::EnemyDrop;
+    }
+
+    // Hover text of a pickup, or of all pickups one kill drops: where and how they
+    // are obtained, their items and whether they were picked up.
+    QString pickupTooltip(const std::vector<const fssm::parse::dsr::Pickup*>& group, int picked) {
         using fssm::parse::dsr::PICKUP_AREAS;
         using fssm::parse::dsr::PICKUP_ITEMS;
         using fssm::parse::dsr::PickupSource;
+        const auto& pickup = *group.front();
         const QString dropper = fromView(pickup.dropper);
         QString source;
         switch (pickup.source) {
@@ -144,17 +151,22 @@ namespace {
             lines.append(fromView(PICKUP_AREAS[pickup.area]));
         }
         lines.append(source);
-        if (pickup.itemCount > 1) {
-            lines.append("");
-            for (size_t i = pickup.firstItem; i < size_t(pickup.firstItem) + pickup.itemCount && i < PICKUP_ITEMS.size(); ++i) {
+        QStringList items;
+        for (const auto* entry : group) {
+            for (size_t i = entry->firstItem; i < size_t(entry->firstItem) + entry->itemCount && i < PICKUP_ITEMS.size(); ++i) {
                 const auto& item = PICKUP_ITEMS[i];
-                lines.append(item.amount > 1 ? QString("%1 x%2").arg(fromView(item.name)).arg(item.amount)
+                items.append(item.amount > 1 ? QString("%1 x%2").arg(fromView(item.name)).arg(item.amount)
                                              : fromView(item.name));
             }
         }
+        if (items.size() > 1) {
+            lines.append("");
+            lines.append(items);
+        }
         lines.append("");
-        lines.append(done ? "Picked up" : "Not picked up");
-        lines.append(QString("Event flag %1").arg(pickup.flagId));
+        if (picked == 0) lines.append("Not picked up");
+        else if (picked == int(group.size())) lines.append("Picked up");
+        else lines.append(QString("Picked up %1 of %2").arg(picked).arg(group.size()));
         return lines.join("\n");
     }
 
@@ -169,7 +181,7 @@ namespace {
             Row row{RowKind::Pickup, fromView(EMBERS[i].name), "", done};
             if (EMBERS[i].area < PICKUP_AREAS.size()) row.detail = fromView(PICKUP_AREAS[EMBERS[i].area]);
             for (const auto& pickup : fssm::parse::dsr::PICKUPS) {
-                if (pickup.flagId == EMBERS[i].flagId) row.tooltip = pickupTooltip(pickup, done);
+                if (pickup.flagId == EMBERS[i].flagId) row.tooltip = pickupTooltip({&pickup}, done ? 1 : 0);
             }
             rows.push_back(row);
             found += done;
@@ -179,7 +191,8 @@ namespace {
     }
 
     // World pickups grouped by area; each item of a pickup on its own row, the first
-    // with the pickup's mark.
+    // with the pickup's mark. The pickups one kill drops (same NPC or enemy, one after
+    // another) share a tooltip and have the dropper's name under their last item.
     std::vector<Row> pickupRows(const fssm::parse::dsr::DSRCharacterInfo& c) {
         using fssm::parse::dsr::PICKUPS;
         using fssm::parse::dsr::PICKUP_AREAS;
@@ -192,27 +205,46 @@ namespace {
             std::vector<Row> entries;
             int done = 0;
             int pickupCount = 0;
-            for (size_t i = 0; i < PICKUPS.size(); ++i) {
-                const auto& pickup = PICKUPS[i];
-                if (pickup.area != area) continue;
-                const QString tooltip = pickupTooltip(pickup, isDone(i));
-                for (size_t item = 0; item < pickup.itemCount; ++item) {
-                    const size_t index = size_t(pickup.firstItem) + item;
-                    if (index >= PICKUP_ITEMS.size()) break;
-                    const auto& entry = PICKUP_ITEMS[index];
-                    const QString value = entry.amount > 1 ? QString("x%1").arg(entry.amount) : QString();
-                    Row row{item == 0 ? RowKind::Pickup : RowKind::PickupItem, fromView(entry.name), value, isDone(i)};
-                    row.tooltip = tooltip;
-                    // Drops say whose they are under their first item.
-                    const bool isDrop = pickup.source == fssm::parse::dsr::PickupSource::NpcDrop
-                        || pickup.source == fssm::parse::dsr::PickupSource::EnemyDrop;
-                    if (item == 0 && isDrop) {
-                        row.detail = pickup.dropper.empty() ? QString("Unknown dropper") : fromView(pickup.dropper);
-                    }
-                    entries.push_back(row);
+            size_t i = 0;
+            while (i < PICKUPS.size()) {
+                if (PICKUPS[i].area != area) {
+                    ++i;
+                    continue;
                 }
-                done += isDone(i);
-                ++pickupCount;
+                // The pickup and, for a drop, the ones the same kill drops after it.
+                size_t end = i + 1;
+                if (isDrop(PICKUPS[i])) {
+                    while (end < PICKUPS.size() && PICKUPS[end].area == area && isDrop(PICKUPS[end])
+                           && PICKUPS[end].dropperId == PICKUPS[i].dropperId) {
+                        ++end;
+                    }
+                }
+                std::vector<const fssm::parse::dsr::Pickup*> group;
+                int picked = 0;
+                for (size_t g = i; g < end; ++g) {
+                    group.push_back(&PICKUPS[g]);
+                    picked += isDone(g);
+                }
+                const QString tooltip = pickupTooltip(group, picked);
+                for (size_t g = i; g < end; ++g) {
+                    const auto& pickup = PICKUPS[g];
+                    for (size_t item = 0; item < pickup.itemCount; ++item) {
+                        const size_t index = size_t(pickup.firstItem) + item;
+                        if (index >= PICKUP_ITEMS.size()) break;
+                        const auto& entry = PICKUP_ITEMS[index];
+                        const QString value = entry.amount > 1 ? QString("x%1").arg(entry.amount) : QString();
+                        Row row{item == 0 ? RowKind::Pickup : RowKind::PickupItem, fromView(entry.name), value, isDone(g)};
+                        row.tooltip = tooltip;
+                        entries.push_back(row);
+                    }
+                    done += isDone(g);
+                    ++pickupCount;
+                }
+                if (isDrop(PICKUPS[i]) && !entries.empty()) {
+                    entries.back().detail = PICKUPS[i].dropper.empty() ? QString("Unknown dropper")
+                                                                       : fromView(PICKUPS[i].dropper);
+                }
+                i = end;
             }
             if (entries.empty()) continue;
             rows.push_back({RowKind::Area, fromView(PICKUP_AREAS[area]), count(done, pickupCount)});
