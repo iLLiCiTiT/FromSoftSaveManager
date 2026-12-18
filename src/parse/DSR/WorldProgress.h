@@ -48,8 +48,8 @@ namespace fssm::parse::dsr {
         Chest,
         EventCorpse,    // treasure on a corpse that starts disabled: the scripts enable it
                         // later (an NPC's death, a questline step, ...)
-        NpcDrop,        // dropped once by an NPC when killed
-        EnemyDrop,      // dropped once by an enemy (mimic, merchant, tail cut, ...)
+        NpcDrop,        // dropped once by an NPC (merchants and blacksmiths too) when killed
+        EnemyDrop,      // dropped once by an enemy (mimic, Pisaca, tail cut, ...)
     };
 
     struct PickupItem {
@@ -64,7 +64,8 @@ namespace fssm::parse::dsr {
         uint32_t flagId;
         uint8_t area;                   // index into PICKUP_AREAS
         PickupSource source;
-        std::string_view dropper;       // NPC or enemy of a drop, empty when unknown
+        uint32_t dropperId;             // NpcParam id of a drop's NPC or enemy, 0 for treasure
+        std::string_view dropper;       // its name, empty when unknown
         uint16_t firstItem;             // index into PICKUP_ITEMS
         uint8_t itemCount;
     };
