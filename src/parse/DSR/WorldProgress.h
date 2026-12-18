@@ -66,6 +66,7 @@ namespace fssm::parse::dsr {
         PickupSource source;
         uint32_t dropperId;             // NpcParam id of a drop's NPC or enemy, 0 for treasure
         std::string_view dropper;       // its name, empty when unknown
+        std::string_view note;          // when or where a corpse appears, if it is not there from the start
         uint16_t firstItem;             // index into PICKUP_ITEMS
         uint8_t itemCount;
     };
