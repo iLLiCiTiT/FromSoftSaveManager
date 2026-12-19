@@ -237,6 +237,16 @@ namespace fssm::parse::ds3 {
             return done;
         }
 
+        std::vector<bool> pickups_collected(const CharacterSlot& slot) {
+            std::vector<bool> collected;
+            collected.reserve(PICKUPS.size());
+            for (const auto& pickup : PICKUPS) {
+                collected.push_back(get_event_flag(slot, pickup.flagId).value_or(false)
+                    || (pickup.altFlagId != 0 && get_event_flag(slot, pickup.altFlagId).value_or(false)));
+            }
+            return collected;
+        }
+
         DS3CharacterInfo character_info(const CharacterSlot& slot, const ProfileSummaryEntry& profile, uint8_t index) {
             const auto& st = slot.player.stats;
             const EquippedSet equipped = equipped_set(slot.player.equip);
@@ -283,6 +293,7 @@ namespace fssm::parse::ds3 {
                 .npcStates = npc_states(slot),
                 .npcStages = npc_stages(slot),
                 .npcStepsDone = npc_steps_done(slot),
+                .pickupsCollected = pickups_collected(slot),
             };
         }
     }

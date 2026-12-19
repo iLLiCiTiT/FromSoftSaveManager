@@ -1,9 +1,13 @@
 #include "WorldProgress.h"
 
+#include <QHelpEvent>
 #include <QMouseEvent>
 #include <QPaintEvent>
 #include <QPainter>
+#include <QStringList>
+#include <QToolTip>
 #include <QWheelEvent>
+#include <algorithm>
 #include <climits>
 #include <cmath>
 #include <cstdlib>
@@ -27,6 +31,9 @@ namespace {
         Boss,
         Npc,
         Step,       // an NPC's progress step, checked when done
+        Pickup,     // a pickup's first item, checked when picked up
+        PickupItem, // another item of the pickup above
+        AreaLink,   // entry of the pickups' area index; done marks the area in view
     };
 
     using fssm::parse::ds3::NpcState;
@@ -40,6 +47,8 @@ namespace {
         QString detail;     // second, smaller line: an NPC's questline stage
         QString detailValue;    // right aligned on the detail line: done steps of the NPC
         bool lastStep = false;  // last step of its NPC, followed by a small gap
+        QString tooltip;    // shown on hover
+        int target = 0;     // AreaLink: where its area starts in the pickups list
     };
 
     QString count(int done, int total) {
@@ -125,6 +134,103 @@ namespace {
         return rows;
     }
 
+    QString fromView(std::string_view text) {
+        return QString::fromUtf8(text.data(), int(text.size()));
+    }
+
+    bool isDrop(const fssm::parse::ds3::Pickup& pickup) {
+        using fssm::parse::ds3::PickupSource;
+        return pickup.source == PickupSource::BossDrop || pickup.source == PickupSource::EnemyDrop
+            || pickup.source == PickupSource::NpcDrop;
+    }
+
+    // Hover text of a pickup: where and how it is obtained.
+    QString pickupTooltip(const fssm::parse::ds3::Pickup& pickup) {
+        using fssm::parse::ds3::PICKUP_AREAS;
+        using fssm::parse::ds3::PickupSource;
+        const QString dropper = pickup.dropper.empty() ? QString("an unknown enemy") : fromView(pickup.dropper);
+        QStringList lines;
+        // The NPCs' pickups have no area of their own.
+        if (pickup.area < PICKUP_AREAS.size() && pickup.source != PickupSource::NpcDrop
+            && pickup.source != PickupSource::NpcGiftOrDrop) {
+            lines.append(fromView(PICKUP_AREAS[pickup.area]));
+        }
+        switch (pickup.source) {
+            case PickupSource::Corpse: lines.append("On a corpse"); break;
+            case PickupSource::Chest: lines.append("In a chest"); break;
+            case PickupSource::HangingCorpse: lines.append("On a hanging corpse, hit it to make it fall"); break;
+            case PickupSource::Ground: lines.append("Lying in the open"); break;
+            case PickupSource::Event:
+                lines.append(pickup.note.empty() ? QString("Appears later (unknown when)") : fromView(pickup.note));
+                break;
+            case PickupSource::BossDrop:
+            case PickupSource::EnemyDrop:
+            case PickupSource::NpcDrop:
+                lines.append(QString("Dropped by %1 when killed").arg(dropper));
+                break;
+            case PickupSource::NpcGiftOrDrop:
+                lines.append(QString("Given by %1, or dropped when killed").arg(dropper));
+                break;
+        }
+        return lines.join("\n");
+    }
+
+    // World pickups grouped by area. The pickups one kill drops (one after another) count
+    // as one. Each item is on its own row, only the first with the mark, which is set once
+    // every item was picked up; a drop has the dropper's name under its last item.
+    std::vector<Row> pickupRows(const fssm::parse::ds3::DS3CharacterInfo& c) {
+        using fssm::parse::ds3::PICKUPS;
+        using fssm::parse::ds3::PICKUP_AREAS;
+        using fssm::parse::ds3::PICKUP_ITEMS;
+        const auto isDone = [&c](size_t i) { return i < c.pickupsCollected.size() && c.pickupsCollected[i]; };
+        std::vector<Row> rows = {{RowKind::Heading, "Pickups", ""}};
+        int totalDone = 0;
+        int total = 0;
+        // PICKUPS is in area order.
+        size_t i = 0;
+        for (size_t area = 0; area < PICKUP_AREAS.size(); ++area) {
+            std::vector<Row> entries;
+            int done = 0;
+            int pickupCount = 0;
+            while (i < PICKUPS.size() && PICKUPS[i].area == area) {
+                const auto& first = PICKUPS[i];
+                // The pickup and, for a drop, the ones the same kill drops after it.
+                size_t end = i + 1;
+                if (isDrop(first)) {
+                    while (end < PICKUPS.size() && PICKUPS[end].area == area && PICKUPS[end].source == first.source
+                           && PICKUPS[end].dropperId == first.dropperId) {
+                        ++end;
+                    }
+                }
+                bool groupDone = true;
+                for (size_t g = i; g < end; ++g) groupDone = groupDone && isDone(g);
+                const QString tooltip = pickupTooltip(first);
+                const size_t firstRow = entries.size();
+                for (size_t g = i; g < end; ++g) {
+                    for (size_t item = 0; item < PICKUPS[g].itemCount; ++item) {
+                        const auto& entry = PICKUP_ITEMS[PICKUPS[g].firstItem + item];
+                        const QString value = entry.amount > 1 ? QString("x%1").arg(entry.amount) : QString();
+                        const bool isFirst = entries.size() == firstRow;
+                        Row row{isFirst ? RowKind::Pickup : RowKind::PickupItem, fromView(entry.name), value, groupDone};
+                        row.tooltip = tooltip;
+                        entries.push_back(row);
+                    }
+                }
+                if (!first.dropper.empty()) entries.back().detail = fromView(first.dropper);
+                done += groupDone;
+                ++pickupCount;
+                i = end;
+            }
+            if (entries.empty()) continue;
+            totalDone += done;
+            total += pickupCount;
+            rows.push_back({RowKind::Area, fromView(PICKUP_AREAS[area]), count(done, pickupCount)});
+            rows.insert(rows.end(), entries.begin(), entries.end());
+        }
+        rows.front().value = count(totalDone, total);
+        return rows;
+    }
+
     // Small circle marking an NPC: filled while alive (red when hostile), crossed out when dead.
     void drawNpcMark(QPainter& painter, const QRectF& rect, NpcState state) {
         painter.save();
@@ -190,6 +296,9 @@ void WorldProgressWidget::setCharacter(const fssm::parse::ds3::DS3CharacterInfo*
     if (!sameCharacter) {
         m_scroll.reset();
         m_npcScroll.reset();
+        m_clickedTarget = -1;
+        m_clickedValue = -1;
+        m_markedTarget = -1;
     }
     if (charInfo != nullptr) {
         m_character = *charInfo;
@@ -207,6 +316,9 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
 
     const double s = FIXED_SCALE;
     const auto px = [s](double v) { return int(std::round(v * s)); };
+
+    m_tooltips.clear();
+    m_areaLinks.clear();
 
     const QRect panel = rect();
     // Same translucent panel as the Character Info tab.
@@ -228,6 +340,8 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
     const int detailH = px(17);
     const int stepH = px(21);
     const int stepGap = px(8);
+    const int itemH = px(23);
+    const int linkH = px(20);
     const int iconSize = px(20);
     const int scrollBarW = px(10);
 
@@ -236,6 +350,8 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
             case RowKind::Heading: return (first ? 0 : px(16)) + headingH;
             case RowKind::Area: return areaGap + areaH;
             case RowKind::Step: return row.lastStep ? stepH + stepGap : stepH;
+            case RowKind::PickupItem: return row.detail.isEmpty() ? itemH : itemH + detailH;
+            case RowKind::AreaLink: return linkH;
             default: return row.detail.isEmpty() ? lineH : lineH + detailH;
         }
     };
@@ -258,6 +374,7 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
             const QRect full(x, y, columnWidth, h);
             y += h;
             if (full.bottom() < clip.top() || full.top() > clip.bottom()) continue;
+            if (!row.tooltip.isEmpty()) m_tooltips.push_back({full.intersected(clip), row.tooltip});
             switch (row.kind) {
                 case RowKind::Heading: {
                     const QRect line(x, full.bottom() - headingH + 1, columnWidth, headingH);
@@ -279,17 +396,36 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
                     drawGoldRule(painter, line.left(), line.right(), line.bottom() - 1, 140);
                     break;
                 }
+                case RowKind::AreaLink: {
+                    // The area in view is brighter, the entry under the pointer gold.
+                    m_areaLinks.push_back({full.intersected(clip), row.target});
+                    painter.setFont(serifFont(px(14)));
+                    const QFontMetrics fm(painter.font());
+                    const int valueW = fm.horizontalAdvance(row.value) + px(10);
+                    const QColor color = row.target == m_hoverTarget ? QColor(232, 200, 120)
+                        : row.done ? TEXT_COLOR : DIM_TEXT_COLOR;
+                    drawShadowText(painter, full.adjusted(px(4), 0, -valueW, 0), Qt::AlignLeft | Qt::AlignVCenter,
+                                   row.text, color);
+                    drawShadowText(painter, full.adjusted(0, 0, -px(4), 0), Qt::AlignRight | Qt::AlignVCenter,
+                                   row.value, color);
+                    break;
+                }
                 case RowKind::Bonfire:
                 case RowKind::Boss:
-                case RowKind::Npc: {
-                    const QRect line(full.left(), full.top(), full.width(), lineH);
+                case RowKind::Npc:
+                case RowKind::Pickup:
+                case RowKind::PickupItem: {
+                    const QRect line(full.left(), full.top(), full.width(),
+                                     row.kind == RowKind::PickupItem ? itemH : lineH);
                     const QRectF icon(x + px(10), line.center().y() - iconSize / 2.0, iconSize, iconSize);
                     const QRectF smallIcon = icon.adjusted(iconSize * 0.2, iconSize * 0.2, -iconSize * 0.2, -iconSize * 0.2);
                     if (row.kind == RowKind::Bonfire) {
                         drawBonfire(painter, icon, row.done);
                     } else if (row.kind == RowKind::Boss) {
                         drawBossMark(painter, smallIcon, row.done);
-                    } else {
+                    } else if (row.kind == RowKind::Pickup) {
+                        drawStepMark(painter, smallIcon, row.done);
+                    } else if (row.kind == RowKind::Npc) {
                         drawNpcMark(painter, smallIcon, row.npc);
                     }
                     painter.setFont(serifFont(px(17)));
@@ -383,6 +519,72 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
         return;
     }
 
+    // A heading that stays put and its rows scrolling below it, with its own scroll bar.
+    // showTop/showH: a part of the rows (from the first entry) to scroll into view.
+    const auto drawProgressColumn = [&](const std::vector<Row>& rows, const QRect& area, PaintedScroll& scroll,
+                                        int showTop = -1, int showH = 0) {
+        const std::vector<Row> heading(rows.begin(), rows.begin() + 1);
+        const std::vector<Row> entries(rows.begin() + 1, rows.end());
+        const QRect list = area.adjusted(0, rowHeight(heading.front(), true) + px(4), 0, 0);
+        scroll.setGeometry(list, barTrack(list), columnHeight(entries));
+        scroll.setStep(3 * lineH);
+        if (showTop >= 0) {
+            if (showTop < scroll.value()) {
+                scroll.setValue(showTop);
+            } else if (showTop + showH > scroll.value() + list.height()) {
+                scroll.setValue(showTop + showH - list.height());
+            }
+        }
+        drawColumn(heading, area.adjusted(0, 0, -scrollBarW, 0), area.top(), area);
+        drawColumn(entries, list.adjusted(0, 0, -scrollBarW, 0), list.top() - scroll.value(), list);
+        scroll.paint(painter, trackColor, thumbColor);
+    };
+
+    if (m_page == WorldPage::Pickups) {
+        const std::vector<Row> rows = pickupRows(c);
+        std::vector<Row> index = {{RowKind::Heading, "Areas", ""}};
+        int y = 0;
+        for (size_t i = 1; i < rows.size(); ++i) {
+            if (rows[i].kind == RowKind::Area) {
+                Row link{RowKind::AreaLink, rows[i].text, rows[i].value};
+                link.target = y;
+                index.push_back(link);
+            }
+            y += rowHeight(rows[i], i == 1);
+        }
+        // The index is only as wide as its entries; the list takes the rest.
+        const QFontMetrics fm(serifFont(px(14)));
+        int indexW = 0;
+        for (const Row& link : index) {
+            indexW = std::max(indexW, fm.horizontalAdvance(link.text) + fm.horizontalAdvance(link.value) + px(34));
+        }
+        indexW += scrollBarW;
+        const QRect indexArea(body.left(), body.top(), indexW, body.height());
+        const QRect listArea = body.adjusted(indexW + gap, 0, 0, 0);
+        // The list first, so the index can mark the area at its top: the last one that
+        // starts at or above it, or the one just clicked while the list stays put.
+        drawProgressColumn(rows, listArea, m_npcScroll);
+        const int value = m_npcScroll.value();
+        size_t current = 1;
+        for (size_t i = 1; i < index.size(); ++i) {
+            if (index[i].target <= value + px(4)) current = i;
+        }
+        if (value == m_clickedValue) {
+            for (size_t i = 1; i < index.size(); ++i) {
+                if (index[i].target == m_clickedTarget) current = i;
+            }
+        }
+        // A newly marked entry is scrolled into view; otherwise the index scrolls freely.
+        int showTop = -1;
+        index[current].done = true;
+        if (index[current].target != m_markedTarget) {
+            m_markedTarget = index[current].target;
+            showTop = int(current - 1) * linkH;
+        }
+        drawProgressColumn(index, indexArea, m_scroll, showTop, linkH);
+        return;
+    }
+
     // Bosses and NPCs side by side, or stacked when narrow; each column has its own scroll bar.
     QRect bossArea;
     QRect npcArea;
@@ -395,17 +597,6 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
         bossArea = QRect(body.left(), body.top(), body.width(), h);
         npcArea = QRect(body.left(), body.bottom() - h + 1, body.width(), h);
     }
-    // Each column's heading stays put; its rows scroll below it.
-    const auto drawProgressColumn = [&](const std::vector<Row>& rows, const QRect& area, PaintedScroll& scroll) {
-        const std::vector<Row> heading(rows.begin(), rows.begin() + 1);
-        const std::vector<Row> entries(rows.begin() + 1, rows.end());
-        const QRect list = area.adjusted(0, rowHeight(heading.front(), true) + px(4), 0, 0);
-        scroll.setGeometry(list, barTrack(list), columnHeight(entries));
-        scroll.setStep(3 * lineH);
-        drawColumn(heading, area.adjusted(0, 0, -scrollBarW, 0), area.top(), area);
-        drawColumn(entries, list.adjusted(0, 0, -scrollBarW, 0), list.top() - scroll.value(), list);
-        scroll.paint(painter, trackColor, thumbColor);
-    };
     drawProgressColumn(bossRows(c), bossArea, m_scroll);
     drawProgressColumn(npcRows(c), npcArea, m_npcScroll);
 }
@@ -420,19 +611,70 @@ void WorldProgressWidget::wheelEvent(QWheelEvent* event) {
     }
 }
 
+int WorldProgressWidget::areaLinkAt(const QPoint& pos) const {
+    for (const auto& [area, target] : m_areaLinks) {
+        if (area.contains(pos)) return target;
+    }
+    return -1;
+}
+
 void WorldProgressWidget::mousePressEvent(QMouseEvent* event) {
+    // An entry of the pickups' area index scrolls the list to its area.
+    if (event->button() == Qt::LeftButton) {
+        const int target = areaLinkAt(event->position().toPoint());
+        if (target >= 0) {
+            m_npcScroll.setValue(target);
+            m_clickedTarget = target;
+            m_clickedValue = m_npcScroll.value();
+            update();
+            return;
+        }
+    }
     if (!m_scroll.mousePress(event) && !m_npcScroll.mousePress(event)) QWidget::mousePressEvent(event);
 }
 
 void WorldProgressWidget::mouseMoveEvent(QMouseEvent* event) {
-    if (!m_scroll.mouseMove(event) && !m_npcScroll.mouseMove(event)) QWidget::mouseMoveEvent(event);
+    if (m_scroll.mouseMove(event) || m_npcScroll.mouseMove(event)) return;
+    if (m_page == WorldPage::Pickups && event->buttons() == Qt::NoButton) {
+        const int hover = areaLinkAt(event->position().toPoint());
+        if (hover >= 0) {
+            setCursor(Qt::PointingHandCursor);
+        } else {
+            unsetCursor();
+        }
+        if (hover != m_hoverTarget) {
+            m_hoverTarget = hover;
+            update();
+        }
+    }
+    QWidget::mouseMoveEvent(event);
 }
 
 void WorldProgressWidget::mouseReleaseEvent(QMouseEvent* event) {
     if (!m_scroll.mouseRelease(event) && !m_npcScroll.mouseRelease(event)) QWidget::mouseReleaseEvent(event);
 }
 
+bool WorldProgressWidget::event(QEvent* event) {
+    if (event->type() == QEvent::ToolTip) {
+        const auto* help = static_cast<QHelpEvent*>(event);
+        for (const auto& [area, text] : m_tooltips) {
+            if (area.contains(help->pos())) {
+                QToolTip::showText(help->globalPos(), text, this, area);
+                return true;
+            }
+        }
+        QToolTip::hideText();
+        event->ignore();
+        return true;
+    }
+    return QWidget::event(event);
+}
+
 void WorldProgressWidget::leaveEvent(QEvent* event) {
+    if (m_hoverTarget >= 0) {
+        m_hoverTarget = -1;
+        update();
+    }
     m_scroll.leave();
     m_npcScroll.leave();
     QWidget::leaveEvent(event);
