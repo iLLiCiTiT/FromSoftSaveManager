@@ -42,6 +42,24 @@ namespace fssm::parse::dsr {
         std::string_view text;
     };
 
+    // A world item pickup: an ItemLotParam lot a map's treasure (corpse, chest) awards,
+    // set flagId (51AABnnn, the lot's getItemFlagId) once picked up. Lots sharing a flag are
+    // one pickup: name is the first item, others the rest.
+    struct Pickup {
+        uint32_t flagId;
+        uint8_t area;                   // index into PICKUP_AREAS
+        uint16_t amount;                // of the first item
+        std::string_view name;
+        std::string_view others;        // ", " separated, empty for none
+    };
+
+    // A smithing ember's pickup (also in PICKUPS).
+    struct Ember {
+        uint32_t flagId;
+        uint8_t area;                   // index into PICKUP_AREAS
+        std::string_view name;
+    };
+
     struct PlaceName {
         uint32_t id;
         std::string_view name;
@@ -59,6 +77,15 @@ namespace fssm::parse::dsr {
     extern const std::array<NpcStage, 145> NPC_STAGES;
     // Questline steps and events of the NPCs, in NPCS order, then in the order they happen.
     extern const std::array<NpcStep, 71> NPC_STEPS;
+    // Maps of the pickups (one event flag block each), in the order they are usually reached.
+    extern const std::array<std::string_view, 17> PICKUP_AREAS;
+    // Notable world pickups (equipment, rings, spells, keys, embers, rare upgrade materials,
+    // humanity, ...; no souls or common consumables) by area, then flag. Generated from
+    // ItemLotParam lots 1000000-1999999 a map's MSB awards (directly or as the next lot of
+    // a chain), without the starting class equipment lots of the Asylum.
+    extern const std::array<Pickup, 219> PICKUPS;
+    // The smithing embers.
+    extern const std::array<Ember, 10> EMBERS;
     // Area PlaceNames (ids 1000-1999), by id.
     extern const std::array<PlaceName, 32> PLACE_NAMES;
 }

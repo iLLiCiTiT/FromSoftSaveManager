@@ -158,6 +158,14 @@ namespace fssm::parse::dsr {
         return done;
     }
 
+    template <typename Entries>
+    static std::vector<bool> flags_set(const CharacterSlot& slot, const Entries& entries) {
+        std::vector<bool> set;
+        set.reserve(entries.size());
+        for (const auto& entry : entries) set.push_back(get_event_flag(slot, entry.flagId).value_or(false));
+        return set;
+    }
+
     static std::string_view place_name(uint32_t placeId) {
         auto it = std::lower_bound(PLACE_NAMES.begin(), PLACE_NAMES.end(), placeId,
                                    [](const PlaceName& place, uint32_t id) { return place.id < id; });
@@ -280,6 +288,8 @@ namespace fssm::parse::dsr {
         ci.npcStates = npc_states(slot);
         ci.npcStages = npc_stages(slot);
         ci.npcStepsDone = npc_steps_done(slot);
+        ci.pickupsCollected = flags_set(slot, PICKUPS);
+        ci.embersCollected = flags_set(slot, EMBERS);
         return ci;
     }
 

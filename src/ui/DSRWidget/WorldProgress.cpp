@@ -28,6 +28,7 @@ namespace {
         Boss,
         Npc,
         NpcStep,    // a questline step or event of the NPC above, checked when done
+        Pickup,     // a world pickup (or ember), checked when picked up
     };
 
     using fssm::parse::dsr::NpcState;
@@ -108,6 +109,49 @@ namespace {
                 const bool done = s < c.npcStepsDone.size() && c.npcStepsDone[s];
                 rows.push_back({RowKind::NpcStep, fromView(NPC_STEPS[s].text), "", done});
             }
+        }
+        return rows;
+    }
+
+    // The smithing embers, with the area each lies in.
+    std::vector<Row> emberRows(const fssm::parse::dsr::DSRCharacterInfo& c) {
+        using fssm::parse::dsr::EMBERS;
+        using fssm::parse::dsr::PICKUP_AREAS;
+        std::vector<Row> rows;
+        int found = 0;
+        for (size_t i = 0; i < EMBERS.size(); ++i) {
+            const bool done = i < c.embersCollected.size() && c.embersCollected[i];
+            Row row{RowKind::Pickup, fromView(EMBERS[i].name), "", done};
+            if (EMBERS[i].area < PICKUP_AREAS.size()) row.detail = fromView(PICKUP_AREAS[EMBERS[i].area]);
+            rows.push_back(row);
+            found += done;
+        }
+        rows.insert(rows.begin(), Row{RowKind::Heading, "Embers", count(found, int(EMBERS.size()))});
+        return rows;
+    }
+
+    // World pickups grouped by area; the other items of a pickup below its first.
+    std::vector<Row> pickupRows(const fssm::parse::dsr::DSRCharacterInfo& c) {
+        using fssm::parse::dsr::PICKUPS;
+        using fssm::parse::dsr::PICKUP_AREAS;
+        const auto isDone = [&c](size_t i) { return i < c.pickupsCollected.size() && c.pickupsCollected[i]; };
+        int total = 0;
+        for (size_t i = 0; i < PICKUPS.size(); ++i) total += isDone(i);
+        std::vector<Row> rows = {{RowKind::Heading, "Pickups", count(total, int(PICKUPS.size()))}};
+        for (size_t area = 0; area < PICKUP_AREAS.size(); ++area) {
+            std::vector<Row> entries;
+            int done = 0;
+            for (size_t i = 0; i < PICKUPS.size(); ++i) {
+                const auto& pickup = PICKUPS[i];
+                if (pickup.area != area) continue;
+                const QString value = pickup.amount > 1 ? QString("x%1").arg(pickup.amount) : QString();
+                entries.push_back({RowKind::Pickup, fromView(pickup.name), value, isDone(i), NpcState::Unknown,
+                                   fromView(pickup.others)});
+                done += isDone(i);
+            }
+            if (entries.empty()) continue;
+            rows.push_back({RowKind::Area, fromView(PICKUP_AREAS[area]), count(done, int(entries.size()))});
+            rows.insert(rows.end(), entries.begin(), entries.end());
         }
         return rows;
     }
@@ -275,7 +319,8 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
                 }
                 case RowKind::Bonfire:
                 case RowKind::Boss:
-                case RowKind::Npc: {
+                case RowKind::Npc:
+                case RowKind::Pickup: {
                     const QRect line(full.left(), full.top(), full.width(), lineH);
                     const QRectF icon(x + px(20), line.center().y() - iconSize / 2.0, iconSize, iconSize);
                     const QRectF smallIcon = icon.adjusted(iconSize * 0.2, iconSize * 0.2, -iconSize * 0.2, -iconSize * 0.2);
@@ -283,6 +328,8 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
                         drawBonfire(painter, icon, row.done);
                     } else if (row.kind == RowKind::Boss) {
                         drawBossMark(painter, smallIcon, row.done);
+                    } else if (row.kind == RowKind::Pickup) {
+                        drawStepMark(painter, smallIcon, row.done);
                     } else {
                         drawNpcMark(painter, smallIcon, row.npc);
                     }
@@ -360,8 +407,8 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
         return;
     }
 
-    // Bosses and NPCs in framed panels side by side, or stacked when narrow; each
-    // panel scrolls on its own.
+    // Bosses and NPCs (embers and pickups) in framed panels side by side, or stacked when
+    // narrow; each panel scrolls on its own.
     QRect bossPanel;
     QRect npcPanel;
     if (twoColumns) {
@@ -386,6 +433,11 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
         drawColumn(entries, list.adjusted(0, 0, -scrollBarW, 0), list.top() - scroll.value(), list);
         scroll.paint(painter, trackColor, GOLD_COLOR);
     };
+    if (m_page == WorldPage::Pickups) {
+        drawProgressPanel(emberRows(c), bossPanel, m_scroll);
+        drawProgressPanel(pickupRows(c), npcPanel, m_npcScroll);
+        return;
+    }
     drawProgressPanel(bossRows(c), bossPanel, m_scroll);
     drawProgressPanel(npcRows(c), npcPanel, m_npcScroll);
 }

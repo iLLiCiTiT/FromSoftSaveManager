@@ -108,6 +108,26 @@ namespace {
         });
     }
 
+    // Ticked square, the pickup mark of the Pickups lists.
+    QPixmap pickupsIcon() {
+        return framedIcon([](QPainter& painter, const QRectF& r) {
+            const double side = std::min(r.width(), r.height()) * 0.7;
+            const QRectF box(r.center().x() - side / 2, r.center().y() - side / 2, side, side);
+            painter.setPen(QPen(fssm::ui::dsr::GOLD_LIGHT_COLOR, 2.5));
+            painter.setBrush(QColor(206, 160, 70).darker(160));
+            painter.drawRect(box);
+            QPen tick(fssm::ui::dsr::GOLD_LIGHT_COLOR, 4);
+            tick.setCapStyle(Qt::RoundCap);
+            tick.setJoinStyle(Qt::RoundJoin);
+            painter.setPen(tick);
+            painter.setBrush(Qt::NoBrush);
+            const double x = box.left();
+            const double y = box.top();
+            painter.drawPolyline(QPolygonF({{x + side * 0.22, y + side * 0.52}, {x + side * 0.42, y + side * 0.72},
+                                            {x + side * 0.78, y + side * 0.3}}));
+        });
+    }
+
     // Gold diamond, the boss mark of the World Progress lists.
     QPixmap worldProgressIcon() {
         return framedIcon([](QPainter& painter, const QRectF& r) {
@@ -167,6 +187,7 @@ DSRWidget::DSRWidget(Controller* controller, const QString& saveId, QWidget* par
     m_inventoryWidget = new fssm::ui::dsr::InventoryWidget(m_charTabs);
     m_worldWidget = new fssm::ui::dsr::WorldProgressWidget(fssm::ui::dsr::WorldPage::Progress, m_charTabs);
     m_bonfiresWidget = new fssm::ui::dsr::WorldProgressWidget(fssm::ui::dsr::WorldPage::Bonfires, m_charTabs);
+    m_pickupsWidget = new fssm::ui::dsr::WorldProgressWidget(fssm::ui::dsr::WorldPage::Pickups, m_charTabs);
     m_charTabs->addTab("Character", "Check status", QPixmap(":/dsr_images/menu_status"), m_charInfoWidget,
                        QPixmap(":/dsr_images/menu_status_small"), QPixmap(":/dsr_images/menu_status_grey"));
     m_charTabs->addTab("Inventory", "Select an item to examine", QPixmap(":/dsr_images/menu_inventory"), m_inventoryWidget,
@@ -174,6 +195,7 @@ DSRWidget::DSRWidget(Controller* controller, const QString& saveId, QWidget* par
     m_charTabs->addTab("Covenants", "Covenant ranks", covenantsIcon(), m_covenantsWidget);
     m_charTabs->addTab("Progress", "Bosses and NPCs", worldProgressIcon(), m_worldWidget);
     m_charTabs->addTab("Bonfires", "Bonfires lit", bonfireIcon(), m_bonfiresWidget);
+    m_charTabs->addTab("Pickups", "Embers and items picked up", pickupsIcon(), m_pickupsWidget);
 
     QHBoxLayout* layout = new QHBoxLayout(this);
     layout->setContentsMargins(20, 20, 20, 20);
@@ -221,6 +243,7 @@ void DSRWidget::onRefresh() {
         m_covenantsWidget->setCharacter(charInfo);
         m_worldWidget->setCharacter(charInfo);
         m_bonfiresWidget->setCharacter(charInfo);
+        m_pickupsWidget->setCharacter(charInfo);
         return;
     }
     for (int row = 0; row < m_model->rowCount(); ++row) {
@@ -244,6 +267,7 @@ void DSRWidget::onSelectionChange(const QItemSelection &selected, const QItemSel
         m_covenantsWidget->setCharacter(charInfo);
         m_worldWidget->setCharacter(charInfo);
         m_bonfiresWidget->setCharacter(charInfo);
+        m_pickupsWidget->setCharacter(charInfo);
         return;
     }
     m_charInfoWidget->setCharacter(nullptr);
@@ -251,4 +275,5 @@ void DSRWidget::onSelectionChange(const QItemSelection &selected, const QItemSel
     m_covenantsWidget->setCharacter(nullptr);
     m_worldWidget->setCharacter(nullptr);
     m_bonfiresWidget->setCharacter(nullptr);
+    m_pickupsWidget->setCharacter(nullptr);
 }
