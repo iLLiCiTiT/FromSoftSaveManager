@@ -9,6 +9,7 @@
 
 #include "EventFlags.h"
 #include "NpcProgress.h"
+#include "Pickups.h"
 #include "PlaceNames.h"
 #include "WorldProgress.h"
 #include "../Utils.h"
@@ -281,6 +282,7 @@ ERCharacterInfo parseERCharacter(const BND4Entry& entry, const UserData10& userD
             output.endings.push_back(reached ? EndingState::Reached
                                      : available ? EndingState::Available : EndingState::Locked);
         }
+        for (const auto& pickup : PICKUPS) output.pickupsCollected.push_back(isSet(pickup.flagId));
     }
 
     output.inventoryItems = resolveItems(output.inventory, output);

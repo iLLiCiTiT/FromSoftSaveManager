@@ -120,6 +120,8 @@ struct ERCharacterInfo {
     // One per NPC_STEPS / ENDINGS entry; empty like the lists above.
     std::vector<bool> npcStepsDone;
     std::vector<EndingState> endings;
+    // One per PICKUPS entry (Pickups.h); empty like the lists above.
+    std::vector<bool> pickupsCollected;
 };
 
 struct MenuSystemSaveLoad {

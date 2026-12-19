@@ -28,6 +28,10 @@ namespace fssm::parse::ds2 {
         // From SaveDataEvent, one per BONFIRES / BOSSES entry (WorldProgress.h).
         std::vector<bool> bonfiresLit;
         std::vector<bool> bossesDefeated;
+        // One per PICKUPS entry (Pickups.h), empty without world data; the second is set
+        // when the world holds the pickup's alternative items.
+        std::vector<bool> pickupsCollected;
+        std::vector<bool> pickupsAlternative;
     };
 
     struct DS2SaveFile {

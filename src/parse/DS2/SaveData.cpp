@@ -22,7 +22,7 @@ namespace fssm::parse::ds2 {
         }
 
         constexpr size_t OBJ_MAP_SIZE = 0x6008;
-        constexpr size_t OBJ_GENERATOR_SIZE = 0xc08;
+        constexpr size_t OBJ_GENERATOR_SIZE = sizeof(MapObjects);
     }
 
     const Record* SaveEntry::find(RecordType type) const {
@@ -132,7 +132,7 @@ namespace fssm::parse::ds2 {
         }
         obj.generators.resize(generatorCount);
         for (auto& gen : obj.generators) {
-            std::memcpy(gen.data(), d.data() + pos, OBJ_GENERATOR_SIZE);
+            std::memcpy(&gen, d.data() + pos, OBJ_GENERATOR_SIZE);
             pos += OBJ_GENERATOR_SIZE;
         }
         obj.unwritten.assign(d.begin() + pos, d.end());

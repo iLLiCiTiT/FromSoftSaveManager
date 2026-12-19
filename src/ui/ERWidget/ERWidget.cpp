@@ -87,6 +87,19 @@ namespace {
         painter.drawPolygon(diamond);
         return pix;
     }
+
+    // Ticked square, the mark of the Pickups list.
+    QPixmap pickupsIcon() {
+        QPixmap pix(30, 30);
+        pix.fill(Qt::transparent);
+        QPainter painter(&pix);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        painter.setPen(QPen(QColor(190, 168, 112), 1.5));
+        painter.drawRect(QRectF(8, 8, 14, 14));
+        painter.setPen(QPen(QColor(232, 204, 130), 2.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        painter.drawPolyline(QPolygonF({{11, 15}, {14, 19}, {21, 8}}));
+        return pix;
+    }
 }
 
 ERWidget::ERWidget(Controller* controller, const QString& saveId, QWidget* parent)
@@ -121,10 +134,12 @@ ERWidget::ERWidget(Controller* controller, const QString& saveId, QWidget* paren
     m_inventoryWidget = new fssm::ui::er::InventoryWidget(m_charTabs);
     m_worldWidget = new fssm::ui::er::WorldProgressWidget(fssm::ui::er::WorldPage::Progress, m_charTabs);
     m_gracesWidget = new fssm::ui::er::WorldProgressWidget(fssm::ui::er::WorldPage::Graces, m_charTabs);
+    m_pickupsWidget = new fssm::ui::er::WorldProgressWidget(fssm::ui::er::WorldPage::Pickups, m_charTabs);
     m_charTabs->addTab("Character", "attrs_icon", m_charInfoWidget);
     m_charTabs->addTab("Inventory", "inventory_icon", m_inventoryWidget);
     m_charTabs->addTab("Progress", worldProgressIcon(), m_worldWidget);
     m_charTabs->addTab("Sites of Grace", graceIcon(), m_gracesWidget);
+    m_charTabs->addTab("Pickups", pickupsIcon(), m_pickupsWidget);
 
     QHBoxLayout* mainLayout = new QHBoxLayout(this);
     mainLayout->setContentsMargins(20, 20, 20, 20);
@@ -158,6 +173,7 @@ void ERWidget::onRefresh() {
         m_inventoryWidget->setCharacter(charInfo);
         m_worldWidget->setCharacter(charInfo);
         m_gracesWidget->setCharacter(charInfo);
+        m_pickupsWidget->setCharacter(charInfo);
         return;
     }
     for (int row = 0; row < m_model->rowCount(); ++row) {
@@ -180,12 +196,14 @@ void ERWidget::onSelectionChange(const QItemSelection& selected, const QItemSele
         m_inventoryWidget->setCharacter(charInfo);
         m_worldWidget->setCharacter(charInfo);
         m_gracesWidget->setCharacter(charInfo);
+        m_pickupsWidget->setCharacter(charInfo);
         return;
     }
     m_charInfoWidget->setCharacter(nullptr);
     m_inventoryWidget->setCharacter(nullptr);
     m_worldWidget->setCharacter(nullptr);
     m_gracesWidget->setCharacter(nullptr);
+    m_pickupsWidget->setCharacter(nullptr);
 
 }
 

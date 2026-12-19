@@ -48,6 +48,7 @@ add_executable(FromSoftSaveManager
         src/parse/DS2/Areas.cpp
         src/parse/DS2/StatTables.cpp
         src/parse/DS2/WorldProgress.cpp
+        src/parse/DS2/Pickups.cpp
         src/parse/Sekiro/SaveData.cpp
         src/parse/Sekiro/Items.cpp
         src/parse/Sekiro/ItemLookup.cpp
@@ -66,6 +67,7 @@ add_executable(FromSoftSaveManager
         src/parse/EldenRing/ItemLookup.cpp
         src/parse/EldenRing/EventFlags.cpp
         src/parse/EldenRing/WorldProgress.cpp
+        src/parse/EldenRing/Pickups.cpp
         src/parse/EldenRing/NpcProgress.cpp
         src/parse/EldenRing/PlaceNames.cpp
 

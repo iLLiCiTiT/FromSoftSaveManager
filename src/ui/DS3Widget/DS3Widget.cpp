@@ -88,6 +88,23 @@ namespace {
         painter.drawPolygon(diamond);
         return pix;
     }
+
+    // Ticked square, the pickup mark of the Pickups list.
+    QPixmap pickupsIcon() {
+        QPixmap pix(26, 26);
+        pix.fill(Qt::transparent);
+        QPainter painter(&pix);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        painter.setPen(QPen(fssm::ui::ds3::GOLD_COLOR, 1.5));
+        painter.setBrush(QColor(0, 0, 0, 90));
+        painter.drawRect(QRectF(5, 5, 16, 16));
+        QPen tick(QColor(232, 200, 120), 2.5);
+        tick.setCapStyle(Qt::RoundCap);
+        tick.setJoinStyle(Qt::RoundJoin);
+        painter.setPen(tick);
+        painter.drawPolyline(QPolygonF({{8.5, 13.5}, {11.8, 17}, {17.5, 9.2}}));
+        return pix;
+    }
 }
 
 DS3Widget::DS3Widget(Controller* controller, const QString& saveId, QWidget* parent)
@@ -132,10 +149,12 @@ DS3Widget::DS3Widget(Controller* controller, const QString& saveId, QWidget* par
     m_inventoryWidget = new fssm::ui::ds3::InventoryWidget(m_charTabs);
     m_worldWidget = new fssm::ui::ds3::WorldProgressWidget(fssm::ui::ds3::WorldPage::Progress, m_charTabs);
     m_bonfiresWidget = new fssm::ui::ds3::WorldProgressWidget(fssm::ui::ds3::WorldPage::Bonfires, m_charTabs);
+    m_pickupsWidget = new fssm::ui::ds3::WorldProgressWidget(fssm::ui::ds3::WorldPage::Pickups, m_charTabs);
     m_charTabs->addTab("Character", "menu_status", m_charInfoWidget);
     m_charTabs->addTab("Inventory", "menu_invetory", m_inventoryWidget);
     m_charTabs->addTab("Progress", worldProgressIcon(), m_worldWidget);
     m_charTabs->addTab("Bonfires", bonfireIcon(), m_bonfiresWidget);
+    m_charTabs->addTab("Pickups", pickupsIcon(), m_pickupsWidget);
 
     QHBoxLayout* layout = new QHBoxLayout(this);
     layout->setContentsMargins(20, 20, 20, 20);
@@ -160,6 +179,7 @@ void DS3Widget::showCharacter(const QModelIndex& index) {
     m_charInfoWidget->setCharacter(charInfo);
     m_worldWidget->setCharacter(charInfo);
     m_bonfiresWidget->setCharacter(charInfo);
+    m_pickupsWidget->setCharacter(charInfo);
 }
 
 void DS3Widget::onRefresh() {
@@ -188,6 +208,7 @@ void DS3Widget::onRefresh() {
     m_charInfoWidget->setCharacter(nullptr);
     m_worldWidget->setCharacter(nullptr);
     m_bonfiresWidget->setCharacter(nullptr);
+    m_pickupsWidget->setCharacter(nullptr);
 }
 
 void DS3Widget::onSelectionChange(const QItemSelection& selected, const QItemSelection&) {
@@ -197,7 +218,7 @@ void DS3Widget::onSelectionChange(const QItemSelection& selected, const QItemSel
         m_charInfoWidget->setCharacter(nullptr);
         m_worldWidget->setCharacter(nullptr);
         m_bonfiresWidget->setCharacter(nullptr);
-    m_bonfiresWidget->setCharacter(nullptr);
+        m_pickupsWidget->setCharacter(nullptr);
         return;
     }
     showCharacter(indexes.first());
