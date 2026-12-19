@@ -59,6 +59,10 @@ void PlayerStatusWidget::setCharacter(const fssm::parse::ds2::DS2CharacterInfo* 
     update();
 }
 
+bool PlayerStatusWidget::event(QEvent* event) {
+    return m_toolTips.showFor(this, event) || QWidget::event(event);
+}
+
 void PlayerStatusWidget::resizeEvent(QResizeEvent* event) {
     QWidget::resizeEvent(event);
     m_iconCache.clear();
@@ -89,6 +93,27 @@ void PlayerStatusWidget::drawRow(QPainter& painter, const QRect& rect, const QSt
     drawOutlinedText(painter, text, Qt::AlignRight | Qt::AlignVCenter, value, TEXT_COLOR);
 }
 
+// Active ailments, then the gauges that are filling up.
+void PlayerStatusWidget::drawAilments(QPainter& painter, const QRect& rect) {
+    using fssm::parse::StatusAilment;
+    const int size = rect.height();
+    QRect iconRect(rect.topLeft(), QSize(size, size));
+    const auto draw = [&](StatusAilment ailment, double progress, fssm::ui::IconFill fill, const QString& text) {
+        // The game has one icon for both poisons.
+        const StatusAilment shown = ailment == StatusAilment::Toxic ? StatusAilment::Poison : ailment;
+        fssm::ui::drawProgressIcon(painter, iconRect.topLeft(),
+                                   icon("ailment_" + fssm::ui::ailmentIconName(shown), size), progress, fill);
+        m_toolTips.add(iconRect, text);
+        iconRect.translate(size + size / 4, 0);
+    };
+    for (const auto& ailment : m_char.ailments) {
+        draw(ailment.ailment, ailment.remaining, fssm::ui::IconFill::FromBottom, fssm::ui::ailmentText(ailment));
+    }
+    for (const auto& buildup : m_char.buildups) {
+        draw(buildup.ailment, buildup.progress, fssm::ui::IconFill::FromTop, fssm::ui::buildupText(buildup));
+    }
+}
+
 void PlayerStatusWidget::drawSectionHeader(QPainter& painter, const QRect& rect, const QString& title) {
     QLinearGradient bg(rect.topLeft(), rect.bottomLeft());
     bg.setColorAt(0.0, HEADER_TOP);
@@ -101,6 +126,7 @@ void PlayerStatusWidget::drawSectionHeader(QPainter& painter, const QRect& rect,
 }
 
 void PlayerStatusWidget::paintEvent(QPaintEvent* event) {
+    m_toolTips.clear();
     QPainter painter(this);
     painter.setClipRect(event->rect());
     painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
@@ -182,5 +208,7 @@ void PlayerStatusWidget::paintEvent(QPaintEvent* event) {
         const QRect row(perfCol.left() + gap, rowsTop + int(i) * rowPitch, perfCol.width() - 2 * gap, rowH);
         drawRow(painter, row, perf[i][0], perf[i][1], perf[i][2]);
     }
+    drawAilments(painter, QRect(perfCol.left() + gap, rowsTop + int(perf.size()) * rowPitch + gap,
+                                perfCol.width() - 2 * gap, int(rowH * 1.2)));
 }
 }

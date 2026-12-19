@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -107,8 +108,15 @@ namespace fssm::parse::ds2 {
         uint32_t soulMemory;
         uint32_t unk_24;
         uint32_t hp;                                // matches HP on the Player Status screen
-        std::array<uint8_t, 0x35c - 0x2c> unk_2c;
+        // Ailment gauges, 0 to 100: poison, bleed, three unknown, toxic, unknown.
+        std::array<float, 7> ailmentGauges;         // +0x2c
+        std::array<uint8_t, 0x25c - 0x48> unk_48;
+        // Active effects; the save doesn't keep how long they last.
+        std::array<uint32_t, 32> effectIds;         // +0x25c
+        std::array<uint32_t, 32> effectStates;      // +0x2dc
     };
+    static_assert(offsetof(PlayerData, ailmentGauges) == 0x2c);
+    static_assert(offsetof(PlayerData, effectIds) == 0x25c);
     static_assert(sizeof(PlayerData) == 0x35c);
 
     // SaveDataGame payload.

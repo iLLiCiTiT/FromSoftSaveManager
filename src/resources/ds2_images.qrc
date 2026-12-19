@@ -22,6 +22,8 @@
         <file alias="stat_endurance">images/ds2/ui/stat_endurance.webp</file>
         <file alias="stat_equip_load">images/ds2/ui/stat_equip_load.webp</file>
         <file alias="stat_faith">images/ds2/ui/stat_faith.webp</file>
+        <file alias="ailment_bleed">images/ds2/ui/ailment_bleed.webp</file>
+        <file alias="ailment_poison">images/ds2/ui/ailment_poison.webp</file>
         <file alias="stat_hp">images/ds2/ui/stat_hp.webp</file>
         <file alias="stat_intelligence">images/ds2/ui/stat_intelligence.webp</file>
         <file alias="stat_level">images/ds2/ui/stat_level.webp</file>

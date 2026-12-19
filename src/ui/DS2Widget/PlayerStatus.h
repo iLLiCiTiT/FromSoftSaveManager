@@ -5,6 +5,7 @@
 #include <QWidget>
 
 #include "../../parse/DS2/SaveFile.h"
+#include "../Ailments.h"
 
 namespace fssm::ui::ds2 {
 // "Player Status" screen drawn like the game's: level, souls and soul memory on
@@ -18,6 +19,7 @@ public:
     QSize sizeHint() const override;
 
 protected:
+    bool event(QEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
 
@@ -27,9 +29,12 @@ private:
                  const QString& value);
     void drawSectionHeader(QPainter& painter, const QRect& rect, const QString& title);
 
+    void drawAilments(QPainter& painter, const QRect& rect);
+
     bool m_hasCharacter = false;
     fssm::parse::ds2::DS2CharacterInfo m_char;
     QPixmap m_window;
     QHash<QString, QPixmap> m_iconCache;
+    fssm::ui::IconToolTips m_toolTips;          // of the ailment icons
 };
 }

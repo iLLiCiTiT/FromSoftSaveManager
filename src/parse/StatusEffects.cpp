@@ -20,6 +20,14 @@ namespace fssm::parse {
         return {};
     }
 
+    std::string_view status_buildup_name(StatusAilment ailment) {
+        switch (ailment) {
+            case StatusAilment::Poison: return "Poison";
+            case StatusAilment::Bleed: return "Bleed";
+            default: return status_ailment_name(ailment);
+        }
+    }
+
     float clamp_remaining(float remaining) {
         return remaining >= 0.0f && remaining <= 1.0f ? remaining : 1.0f;     // NaN fails both
     }

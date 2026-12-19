@@ -14,12 +14,21 @@ class QWidget;
 
 // Ailment icons of the character pages.
 namespace fssm::ui {
-// Draws a darkened `icon` with the original over its lower `progress` (0 to 1) part.
-void drawProgressIcon(QPainter& painter, const QPoint& topLeft, const QPixmap& icon, double progress);
+enum class IconFill {
+    FromBottom,     // time left of an active ailment
+    FromTop,        // buildup of one that isn't active yet
+};
+
+// Draws a darkened `icon` with the original over `progress` (0 to 1) of it, from the side `fill` says.
+void drawProgressIcon(QPainter& painter, const QPoint& topLeft, const QPixmap& icon, double progress,
+                      IconFill fill = IconFill::FromBottom);
 
 // `name`, with the time left when part of it has passed: "Poisoned (60% left)".
 QString ailmentText(const QString& name, double remaining);
 QString ailmentText(const fssm::parse::SavedAilment& ailment);
+
+// "Poison buildup 63%"
+QString buildupText(const fssm::parse::AilmentBuildup& buildup);
 
 // The "<name>" of the ":/<game>_images/ailment_<name>" icon; empty for Unknown.
 QString ailmentIconName(fssm::parse::StatusAilment ailment);
