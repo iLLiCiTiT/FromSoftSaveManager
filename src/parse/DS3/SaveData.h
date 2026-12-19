@@ -81,9 +81,11 @@ namespace fssm::parse::ds3 {
         std::array<uint8_t, 0xc> unk_6c;
         std::array<char16_t, 17> name;          // +0x078
         std::array<uint8_t, 0x36> unk_09a;
-        uint32_t toxicResistance;               // +0x0d0
+        // What is left of each buildup gauge (SprjChrResistModule, restored by FUN_1409e7310);
+        // the maximums aren't saved.
+        uint32_t poisonResistance;              // +0x0d0
         uint32_t bleedResistance;
-        uint32_t poisonResistance;
+        uint32_t toxicResistance;
         uint32_t curseResistance;
         uint32_t frostResistance;
         std::array<uint8_t, 10> unk_0e4;

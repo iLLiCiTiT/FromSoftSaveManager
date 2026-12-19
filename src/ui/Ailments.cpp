@@ -63,6 +63,18 @@ QString ailmentIconName(fssm::parse::StatusAilment ailment) {
     return {};
 }
 
+std::vector<AilmentIcon> ailmentIcons(const std::vector<fssm::parse::SavedAilment>& ailments,
+                                      const std::vector<fssm::parse::AilmentBuildup>& buildups) {
+    std::vector<AilmentIcon> icons;
+    for (const auto& a : ailments) {
+        icons.push_back({ailmentIconName(a.ailment), ailmentText(a), a.remaining, IconFill::FromBottom});
+    }
+    for (const auto& b : buildups) {
+        icons.push_back({ailmentIconName(b.ailment), buildupText(b), b.progress, IconFill::FromTop});
+    }
+    return icons;
+}
+
 bool IconToolTips::showFor(QWidget* widget, QEvent* event) const {
     if (event->type() != QEvent::ToolTip) return false;
     const auto* help = static_cast<QHelpEvent*>(event);

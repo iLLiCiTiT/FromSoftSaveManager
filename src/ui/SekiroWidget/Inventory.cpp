@@ -574,17 +574,17 @@ void InventoryWidget::drawStatus(QPainter& painter) {
     const QFont font = serifFont(int(15 * s));
     painter.setFont(font);
 
-    // Saved ailments, left of the gauges, which make room for them. More than two share
+    // Saved ailments and buildup, left of the gauges, which make room for them. More than two share
     // the width of two, so the HP and Posture numbers still fit.
+    const auto ailments = fssm::ui::ailmentIcons(m_stats.ailments, m_stats.buildups);
     const int ailmentH = hpPlate.height() - int(16 * s);
-    const int ailmentW = int(64 * s) / std::max(2, int(m_stats.ailments.size()));
+    const int ailmentW = int(64 * s) / std::max(2, int(ailments.size()));
     int gaugesLeft = hpPlate.left() + int(12 * s);
-    for (const auto& ailment : m_stats.ailments) {
-        const QPixmap icon = m_cache.fit(":/sekiro_images/ailment_" + fssm::ui::ailmentIconName(ailment.ailment),
-                                         QSize(ailmentW, ailmentH));
+    for (const auto& ailment : ailments) {
+        const QPixmap icon = m_cache.fit(":/sekiro_images/ailment_" + ailment.name, QSize(ailmentW, ailmentH));
         const QRect iconRect(QPoint(gaugesLeft, hpPlate.top() + (hpPlate.height() - icon.height()) / 2), icon.size());
-        fssm::ui::drawProgressIcon(painter, iconRect.topLeft(), icon, ailment.remaining);
-        m_toolTips.add(iconRect, fssm::ui::ailmentText(ailment));
+        fssm::ui::drawProgressIcon(painter, iconRect.topLeft(), icon, ailment.progress, ailment.fill);
+        m_toolTips.add(iconRect, ailment.text);
         gaugesLeft += icon.width() + int(3 * s);
     }
 

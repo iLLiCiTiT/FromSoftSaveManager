@@ -58,6 +58,7 @@ namespace {
 // regions (count + count x 4), ride game data (0x28), 1 + 0x40 + 12 bytes, menu
 // profile (0x1008), trophy equip data (0x34), GaItemData (8 + 0x1b58 x 16), tutorial
 // data (0x408) and 0x1d bytes.
+constexpr size_t RESISTANCES_OFFSET = 0x70;
 constexpr size_t SP_EFFECTS_OFFSET = 0x1b0;
 constexpr size_t EQUIPPED_HANDLES_OFFSET = 0x34c;
 constexpr size_t INVENTORY_OFFSET = 0x3a4;
@@ -231,6 +232,20 @@ ERCharacterInfo parseERCharacter(const BND4Entry& entry, const UserData10& userD
     reader.seek(playerStart + SP_EFFECTS_OFFSET);
     reader.copyTo(spEffects.data(), sizeof(spEffects));
     output.ailments = saved_ailments(spEffects, AILMENT_SLOTS);
+
+    // What is left of each buildup gauge. Immunity, robustness and focus are each the
+    // maximum of two of them.
+    reader.seek(playerStart + RESISTANCES_OFFSET);
+    const uint32_t poison = reader.read_u32_le();
+    const uint32_t scarletRot = reader.read_u32_le();
+    const uint32_t bleed = reader.read_u32_le();
+    reader.skip(4);                         // death blight
+    const uint32_t frostbite = reader.read_u32_le();
+    const uint32_t sleep = reader.read_u32_le();
+    const uint32_t madness = reader.read_u32_le();
+    add_paired_buildup(output.buildups, StatusAilment::Poison, poison, StatusAilment::ScarletRot, scarletRot);
+    add_paired_buildup(output.buildups, StatusAilment::Bleed, bleed, StatusAilment::Frostbite, frostbite);
+    add_paired_buildup(output.buildups, StatusAilment::Sleep, sleep, StatusAilment::Madness, madness);
     reader.seek(playerStart + EQUIPPED_HANDLES_OFFSET);
     for (auto& handle : output.equippedHandles) handle = reader.read_u32_le();
     reader.seek(playerStart + INVENTORY_OFFSET);

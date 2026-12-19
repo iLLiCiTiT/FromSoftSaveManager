@@ -14,7 +14,7 @@ AilmentsWidget::AilmentsWidget(QWidget* parent): QWidget(parent) {
     hide();
 }
 
-void AilmentsWidget::setAilments(const std::vector<fssm::parse::SavedAilment>& ailments) {
+void AilmentsWidget::setAilments(const std::vector<fssm::ui::AilmentIcon>& ailments) {
     m_ailments = ailments;
     setVisible(!m_ailments.empty());
     updateGeometry();
@@ -35,11 +35,11 @@ void AilmentsWidget::paintEvent(QPaintEvent* event) {
     painter.setClipRect(event->rect());
     QRect iconRect(0, 0, AILMENT_ICON_SIZE, AILMENT_ICON_SIZE);
     for (const auto& ailment : m_ailments) {
-        const QPixmap icon = QPixmap(":/er_images/ailment_" + fssm::ui::ailmentIconName(ailment.ailment))
+        const QPixmap icon = QPixmap(":/er_images/ailment_" + ailment.name)
                                  .scaled(iconRect.size(), Qt::KeepAspectRatio, Qt::SmoothTransformation);
         fssm::ui::drawProgressIcon(painter, iconRect.topLeft() + QPoint(0, (iconRect.height() - icon.height()) / 2),
-                                   icon, ailment.remaining);
-        m_toolTips.add(iconRect, fssm::ui::ailmentText(ailment));
+                                   icon, ailment.progress, ailment.fill);
+        m_toolTips.add(iconRect, ailment.text);
         iconRect.translate(AILMENT_ICON_SIZE + AILMENT_SPACING, 0);
     }
 }
@@ -206,7 +206,7 @@ void CharacterStatusWidget::setCharacter(const fssm::parse::er::ERCharacterInfo*
     runesValue.push_back(QString::number(charInfo->earnedRunes));
     runesValue.push_back(")");
     m_nameLabel->setText(QString::fromStdU16String(charInfo->name));
-    m_nameLabel->setAilments(charInfo->ailments);
+    m_nameLabel->setAilments(fssm::ui::ailmentIcons(charInfo->ailments, charInfo->buildups));
     m_levelValueW->setText(QString::number(charInfo->level));
     m_runesValueW->setText(runesValue);
     m_vigorValueW->setText(QString::number(charInfo->vigor));

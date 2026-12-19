@@ -95,22 +95,15 @@ void PlayerStatusWidget::drawRow(QPainter& painter, const QRect& rect, const QSt
 
 // Active ailments, then the gauges that are filling up.
 void PlayerStatusWidget::drawAilments(QPainter& painter, const QRect& rect) {
-    using fssm::parse::StatusAilment;
     const int size = rect.height();
     QRect iconRect(rect.topLeft(), QSize(size, size));
-    const auto draw = [&](StatusAilment ailment, double progress, fssm::ui::IconFill fill, const QString& text) {
+    for (const auto& ailment : fssm::ui::ailmentIcons(m_char.ailments, m_char.buildups)) {
         // The game has one icon for both poisons.
-        const StatusAilment shown = ailment == StatusAilment::Toxic ? StatusAilment::Poison : ailment;
-        fssm::ui::drawProgressIcon(painter, iconRect.topLeft(),
-                                   icon("ailment_" + fssm::ui::ailmentIconName(shown), size), progress, fill);
-        m_toolTips.add(iconRect, text);
+        const QString name = ailment.name == "toxic" ? QString("poison") : ailment.name;
+        fssm::ui::drawProgressIcon(painter, iconRect.topLeft(), icon("ailment_" + name, size), ailment.progress,
+                                   ailment.fill);
+        m_toolTips.add(iconRect, ailment.text);
         iconRect.translate(size + size / 4, 0);
-    };
-    for (const auto& ailment : m_char.ailments) {
-        draw(ailment.ailment, ailment.remaining, fssm::ui::IconFill::FromBottom, fssm::ui::ailmentText(ailment));
-    }
-    for (const auto& buildup : m_char.buildups) {
-        draw(buildup.ailment, buildup.progress, fssm::ui::IconFill::FromTop, fssm::ui::buildupText(buildup));
     }
 }
 

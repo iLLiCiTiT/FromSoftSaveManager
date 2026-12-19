@@ -1,5 +1,7 @@
 #include "StatusEffects.h"
 
+#include <algorithm>
+
 namespace fssm::parse {
     std::string_view status_ailment_name(StatusAilment ailment) {
         switch (ailment) {
@@ -24,8 +26,21 @@ namespace fssm::parse {
         switch (ailment) {
             case StatusAilment::Poison: return "Poison";
             case StatusAilment::Bleed: return "Bleed";
+            case StatusAilment::Sleep: return "Sleep";
+            case StatusAilment::Burn: return "Burn";
             default: return status_ailment_name(ailment);
         }
+    }
+
+    void add_buildup(std::vector<AilmentBuildup>& buildups, StatusAilment ailment, uint32_t left, uint32_t maximum) {
+        if (left < maximum) buildups.push_back({ailment, 1.0f - float(left) / float(maximum)});
+    }
+
+    void add_paired_buildup(std::vector<AilmentBuildup>& buildups, StatusAilment first, uint32_t firstLeft,
+                            StatusAilment second, uint32_t secondLeft) {
+        const uint32_t maximum = std::max(firstLeft, secondLeft);
+        add_buildup(buildups, first, firstLeft, maximum);
+        add_buildup(buildups, second, secondLeft, maximum);
     }
 
     float clamp_remaining(float remaining) {

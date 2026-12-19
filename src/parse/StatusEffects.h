@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-// Ailments kept in Dark Souls II, Dark Souls III, Sekiro and Elden Ring saves.
+// Ailments and their buildup kept in Dark Souls II, Dark Souls III, Sekiro and Elden Ring saves.
 namespace fssm::parse {
     // Entry of the PlayerGameData list of active SpEffects that survive quitting. An
     // effect's index in the list is the saveCategory of its SpEffectParam row.
@@ -43,6 +43,13 @@ namespace fssm::parse {
         StatusAilment ailment;
         float progress;         // 0 to 1
     };
+
+    // Adds a gauge kept as what is left of `maximum`, unless it's full.
+    void add_buildup(std::vector<AilmentBuildup>& buildups, StatusAilment ailment, uint32_t left, uint32_t maximum);
+    // Adds two gauges with the same maximum, which the save doesn't hold: the fuller one
+    // stands in for it. Too low when both are building up.
+    void add_paired_buildup(std::vector<AilmentBuildup>& buildups, StatusAilment first, uint32_t firstLeft,
+                            StatusAilment second, uint32_t secondLeft);
 
     // "Poisoned", "Toxic", ...; empty for Unknown.
     std::string_view status_ailment_name(StatusAilment ailment);

@@ -30,6 +30,16 @@ QString ailmentText(const fssm::parse::SavedAilment& ailment);
 // "Poison buildup 63%"
 QString buildupText(const fssm::parse::AilmentBuildup& buildup);
 
+// An icon of the row that character pages show: active ailments, then buildup.
+struct AilmentIcon {
+    QString name;           // see ailmentIconName()
+    QString text;           // tooltip
+    double progress;        // 0 to 1
+    IconFill fill;
+};
+std::vector<AilmentIcon> ailmentIcons(const std::vector<fssm::parse::SavedAilment>& ailments,
+                                      const std::vector<fssm::parse::AilmentBuildup>& buildups);
+
 // The "<name>" of the ":/<game>_images/ailment_<name>" icon; empty for Unknown.
 QString ailmentIconName(fssm::parse::StatusAilment ailment);
 

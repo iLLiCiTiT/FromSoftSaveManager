@@ -75,15 +75,14 @@ void CharacterInfoWidget::paintEvent(QPaintEvent* event) {
     const QRect title(inner.left(), inner.top(), inner.width(), px(32));
     painter.setFont(serifFont(px(21)));
     drawShadowText(painter, title.adjusted(px(4), 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, "Player Status");
-    // Saved ailments follow it.
+    // Saved ailments and buildup follow it.
     const int ailmentSize = px(26);
     QRect ailmentRect(title.left() + px(4) + painter.fontMetrics().horizontalAdvance("Player Status") + px(14),
                       title.top() + (title.height() - ailmentSize) / 2, ailmentSize, ailmentSize);
-    for (const auto& ailment : c.ailments) {
-        fssm::ui::drawProgressIcon(painter, ailmentRect.topLeft(),
-                                   icon("ailment_" + fssm::ui::ailmentIconName(ailment.ailment), ailmentSize),
-                                   ailment.remaining);
-        m_toolTips.add(ailmentRect, fssm::ui::ailmentText(ailment));
+    for (const auto& ailment : fssm::ui::ailmentIcons(c.ailments, c.buildups)) {
+        fssm::ui::drawProgressIcon(painter, ailmentRect.topLeft(), icon("ailment_" + ailment.name, ailmentSize),
+                                   ailment.progress, ailment.fill);
+        m_toolTips.add(ailmentRect, ailment.text);
         ailmentRect.translate(ailmentSize + px(5), 0);
     }
     drawShadowText(painter, title.adjusted(0, 0, -px(4), 0), Qt::AlignRight | Qt::AlignVCenter,

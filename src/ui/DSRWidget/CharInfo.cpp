@@ -51,6 +51,7 @@ namespace {
         QString icon;           // :/dsr_images/<icon>
         QString text;
         double progress;        // 0 to 1
+        fssm::ui::IconFill fill = fssm::ui::IconFill::FromBottom;
     };
 
     QString ailmentIcon(fssm::parse::dsr::StatusAilment ailment) {
@@ -68,7 +69,7 @@ namespace {
     }
 
     // Ailments the save keeps (they survive quitting), with the time left on those that
-    // wear off and the growth of parasite eggs. Other saved effects are left out.
+    // wear off and the growth of parasite eggs, then buildup. Other saved effects are left out.
     std::vector<Ailment> savedAilments(const fssm::parse::dsr::DSRCharacterInfo& c) {
         using fssm::parse::dsr::StatusAilment;
         std::vector<Ailment> ailments;
@@ -86,6 +87,10 @@ namespace {
             cursed |= status.ailment == StatusAilment::Curse;
         }
         if (c.cursed && !cursed) ailments.push_back({ailmentIcon(StatusAilment::Curse), "Cursed", 1.0});
+        for (const auto& buildup : c.buildups) {
+            ailments.push_back({"res_" + fssm::ui::ailmentIconName(buildup.ailment), fssm::ui::buildupText(buildup),
+                                buildup.progress, fssm::ui::IconFill::FromTop});
+        }
         return ailments;
     }
 
@@ -303,7 +308,7 @@ void CharacterInfoWidget::paintEvent(QPaintEvent* event) {
     QRect ailmentRect(statusPanel.left() + pad, statusTop + (lineH - iconSize) / 2, iconSize, iconSize);
     for (const Ailment& ailment : savedAilments(c)) {
         fssm::ui::drawProgressIcon(painter, ailmentRect.topLeft(), icon(":/dsr_images/" + ailment.icon, iconSize),
-                                   ailment.progress);
+                                   ailment.progress, ailment.fill);
         m_toolTips.add(ailmentRect, ailment.text);
         ailmentRect.translate(iconSize + px(8), 0);
     }

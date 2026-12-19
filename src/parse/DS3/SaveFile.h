@@ -65,6 +65,7 @@ namespace fssm::parse::ds3 {
         uint32_t curseRes;
         uint32_t frostRes;
         std::vector<SavedAilment> ailments;
+        std::vector<AilmentBuildup> buildups;   // poison and toxic only, see ailment_buildups()
 
         uint8_t hollowing;
         uint8_t estusMax;

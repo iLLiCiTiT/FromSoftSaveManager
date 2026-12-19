@@ -255,6 +255,23 @@ namespace fssm::parse::ds3 {
             StatusAilment::Unknown, StatusAilment::Frostbite, StatusAilment::Unknown,
         };
 
+        // Poison and toxic have the same maximum, except with equipment that raises only
+        // poison's; then neither is known. The other gauges have no counterpart.
+        std::vector<AilmentBuildup> ailment_buildups(const CharacterSlot& slot) {
+            // Poisonbite Ring, +1, Fleshbite Ring, +1, Wolf Knight's Greatshield
+            constexpr std::array<uint32_t, 4> RINGS = {536891022, 536891023, 536891042, 536891043};
+            constexpr uint32_t GREATSHIELD = 22090000;
+            for (uint32_t id : slot.player.equip.chrAsm.equipItemIds) {
+                // Weapon ids include the infusion and upgrade level.
+                if (std::find(RINGS.begin(), RINGS.end(), id) != RINGS.end() || id / 10000 == GREATSHIELD / 10000) return {};
+            }
+            const auto& st = slot.player.stats;
+            std::vector<AilmentBuildup> buildups;
+            add_paired_buildup(buildups, StatusAilment::Poison, st.poisonResistance,
+                               StatusAilment::Toxic, st.toxicResistance);
+            return buildups;
+        }
+
         DS3CharacterInfo character_info(const CharacterSlot& slot, const ProfileSummaryEntry& profile, uint8_t index) {
             const auto& st = slot.player.stats;
             const EquippedSet equipped = equipped_set(slot.player.equip);
@@ -287,6 +304,7 @@ namespace fssm::parse::ds3 {
                 .curseRes = st.curseResistance,
                 .frostRes = st.frostResistance,
                 .ailments = saved_ailments(slot.player.savedSpEffects, AILMENT_SLOTS),
+                .buildups = ailment_buildups(slot),
                 .hollowing = st.hollowing,
                 .estusMax = st.estusMax,
                 .ashenEstusMax = st.ashenEstusMax,

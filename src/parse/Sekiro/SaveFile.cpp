@@ -31,6 +31,10 @@ namespace fssm::parse::sekiro {
         constexpr size_t PLAYER_MAX_POSTURE = 0x4e4;
         constexpr size_t PLAYER_ATTACK_POWER = 0x4f4;
         constexpr size_t PLAYER_SEN = 0x528;
+        // u32 per buildup gauge, what is left of it: poison, burn, terror and
+        // two unidentified ones (restored by FUN_140bda280).
+        constexpr size_t PLAYER_RESISTANCES = 0x598;
+        constexpr uint32_t MAX_RESISTANCE = 200;        // not saved; the same in every known save
 
         // Ailment per saveCategory, from its SpEffectParam rows. Shock isn't saved; categories
         // 4, 5, 6, 7 and 9 hold effects that aren't ailments.
@@ -194,6 +198,13 @@ namespace fssm::parse::sekiro {
                 ci.sen = read_or<uint32_t>(data, PLAYER_SEN, 0);
                 ci.ailments = saved_ailments(
                     read_or<std::array<SavedSpEffect, AILMENT_SLOTS.size()>>(data, PLAYER_SP_EFFECTS, {}), AILMENT_SLOTS);
+                constexpr std::array<StatusAilment, 3> GAUGES = {
+                    StatusAilment::Poison, StatusAilment::Burn, StatusAilment::Terror,
+                };
+                for (size_t i = 0; i < GAUGES.size(); ++i) {
+                    add_buildup(ci.buildups, GAUGES[i],
+                                read_or<uint32_t>(data, PLAYER_RESISTANCES + i * 4, MAX_RESISTANCE), MAX_RESISTANCE);
+                }
                 // The summary of the last slot ends before its attack power.
                 ci.attackPower = read_or<uint32_t>(data, PLAYER_ATTACK_POWER, ci.attackPower);
             }

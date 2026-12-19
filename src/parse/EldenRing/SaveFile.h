@@ -101,6 +101,7 @@ struct ERCharacterInfo {
     uint32_t faith;
     uint32_t arcane;
     std::vector<SavedAilment> ailments;
+    std::vector<AilmentBuildup> buildups;   // all but death blight, whose maximum isn't known
 
     std::array<uint32_t, 22> equippedHandles {};
     std::array<uint32_t, 10> quickItemHandles {};

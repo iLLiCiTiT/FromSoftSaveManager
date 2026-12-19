@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "../SL2File.h"
+#include "../StatusEffects.h"
 #include "Items.h"
 #include "SaveData.h"
 #include "StatusEffects.h"
@@ -81,6 +82,7 @@ namespace fssm::parse::dsr {
         uint32_t bleedRes;
         uint32_t toxicRes;
         uint32_t curseRes;
+        std::vector<AilmentBuildup> buildups;   // poison and toxic only
 
         // Saved SpEffects (ailments that survive quitting), in save slot order.
         std::vector<SavedStatus> savedStatuses;
