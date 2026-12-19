@@ -47,6 +47,7 @@ add_executable(FromSoftSaveManager
         src/parse/DS2/Areas.cpp
         src/parse/DS2/StatTables.cpp
         src/parse/DS2/WorldProgress.cpp
+        src/parse/DS2/Pickups.cpp
         src/parse/Sekiro/SaveData.cpp
         src/parse/Sekiro/Items.cpp
         src/parse/Sekiro/ItemLookup.cpp

@@ -50,4 +50,5 @@ private:
     fssm::ui::ds2::InventoryWidget* m_inventoryWidget;
     fssm::ui::ds2::WorldProgressWidget* m_worldWidget;
     fssm::ui::ds2::WorldProgressWidget* m_bonfiresWidget;
+    fssm::ui::ds2::WorldProgressWidget* m_pickupsWidget;
 };
