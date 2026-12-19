@@ -1134,17 +1134,4 @@ namespace fssm::parse::dsr {
         Pickup{50008000, 17, PickupSource::NpcDrop, 6803, "Pharis", "", 410, 2},
         Pickup{50008001, 17, PickupSource::NpcDrop, 6803, "Pharis", "", 412, 1},
     };
-
-    const std::array<Ember, 10> EMBERS = {
-        Ember{51000500, 3, "Large Ember"},
-        Ember{51600500, 9, "Very Large Ember"},
-        Ember{51700600, 10, "Crystal Ember"},
-        Ember{51700530, 10, "Large Magic Ember"},
-        Ember{51200500, 5, "Enchanted Ember"},
-        Ember{51200141, 5, "Divine Ember"},
-        Ember{51310500, 12, "Large Divine Ember"},
-        Ember{51100370, 8, "Dark Ember"},
-        Ember{51410100, 14, "Large Flame Ember"},
-        Ember{51410530, 14, "Chaos Flame Ember"},
-    };
 }

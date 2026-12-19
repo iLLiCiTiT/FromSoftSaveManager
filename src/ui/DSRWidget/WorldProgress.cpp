@@ -153,23 +153,26 @@ namespace {
         return lines.join("\n");
     }
 
-    // The smithing embers as an area of the pickups list, with the area each lies in.
+    // The smithing embers among the pickups as one more area of the list, with the area
+    // each lies in.
     std::vector<Row> emberRows(const fssm::parse::dsr::DSRCharacterInfo& c) {
-        using fssm::parse::dsr::EMBERS;
+        using fssm::parse::dsr::PICKUPS;
         using fssm::parse::dsr::PICKUP_AREAS;
+        using fssm::parse::dsr::PICKUP_ITEMS;
         std::vector<Row> rows;
         int found = 0;
-        for (size_t i = 0; i < EMBERS.size(); ++i) {
-            const bool done = i < c.embersCollected.size() && c.embersCollected[i];
-            Row row{RowKind::Pickup, fromView(EMBERS[i].name), "", done};
-            if (EMBERS[i].area < PICKUP_AREAS.size()) row.detail = fromView(PICKUP_AREAS[EMBERS[i].area]);
-            for (const auto& pickup : fssm::parse::dsr::PICKUPS) {
-                if (pickup.flagId == EMBERS[i].flagId) row.tooltip = pickupTooltip(pickup);
-            }
+        for (size_t i = 0; i < PICKUPS.size(); ++i) {
+            const auto& pickup = PICKUPS[i];
+            const QString name = fromView(PICKUP_ITEMS[pickup.firstItem].name);
+            if (!name.endsWith(" Ember")) continue;
+            const bool done = i < c.pickupsCollected.size() && c.pickupsCollected[i];
+            Row row{RowKind::Pickup, name, "", done};
+            row.detail = fromView(PICKUP_AREAS[pickup.area]);
+            row.tooltip = pickupTooltip(pickup);
             rows.push_back(row);
             found += done;
         }
-        rows.insert(rows.begin(), Row{RowKind::Area, "Embers", count(found, int(EMBERS.size()))});
+        rows.insert(rows.begin(), Row{RowKind::Area, "Embers", count(found, int(rows.size()))});
         return rows;
     }
 

@@ -125,9 +125,8 @@ namespace fssm::parse::dsr {
         std::vector<std::string_view> npcStages;
         // One per NPC_STEPS entry: any of the step's flags set.
         std::vector<bool> npcStepsDone;
-        // One per PICKUPS / EMBERS entry (WorldProgress.h): pickup flag set.
+        // One per PICKUPS entry (WorldProgress.h): pickup flag set.
         std::vector<bool> pickupsCollected;
-        std::vector<bool> embersCollected;
     };
 
     struct DSRSaveFile {

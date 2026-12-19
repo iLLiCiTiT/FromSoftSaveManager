@@ -71,13 +71,6 @@ namespace fssm::parse::dsr {
         uint8_t itemCount;
     };
 
-    // A smithing ember's pickup (also in PICKUPS).
-    struct Ember {
-        uint32_t flagId;
-        uint8_t area;                   // index into PICKUP_AREAS
-        std::string_view name;
-    };
-
     struct PlaceName {
         uint32_t id;
         std::string_view name;
@@ -106,8 +99,6 @@ namespace fssm::parse::dsr {
     // class equipment of the Asylum left out), and the lots with a flag that NpcParam
     // itemLotIds award.
     extern const std::array<Pickup, 296> PICKUPS;
-    // The smithing embers.
-    extern const std::array<Ember, 10> EMBERS;
     // Area PlaceNames (ids 1000-1999), by id.
     extern const std::array<PlaceName, 32> PLACE_NAMES;
 }
