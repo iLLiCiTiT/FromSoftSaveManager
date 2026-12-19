@@ -35,6 +35,21 @@ namespace fssm::parse::dsr {
         return StatusAilment::Unknown;
     }
 
+    float status_ailment_progress(int32_t spEffectId, float remaining) {
+        // Also catches NaN
+        if (!(remaining >= 0.0f && remaining <= 1.0f)) remaining = 1.0f;
+        // Eggs grow through 5210 and 5211 (SpEffectParam effectEndurance, in seconds) to
+        // 5212, which has no duration.
+        constexpr float STAGE_1 = 120.0f;
+        constexpr float STAGE_2 = 200.0f;
+        switch (spEffectId) {
+            case 5210: return (1.0f - remaining) * STAGE_1 / (STAGE_1 + STAGE_2);
+            case 5211: return (STAGE_1 + (1.0f - remaining) * STAGE_2) / (STAGE_1 + STAGE_2);
+            case 5212: return 1.0f;
+            default: return remaining;
+        }
+    }
+
     std::string_view status_ailment_name(StatusAilment ailment) {
         switch (ailment) {
             case StatusAilment::Poison: return "Poisoned";
