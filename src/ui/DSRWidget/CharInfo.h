@@ -39,6 +39,8 @@ private:
     };
 
     QPixmap icon(const QString& resource, int size);
+    // The darkened icon with the original over its lower `progress` (0 to 1) part.
+    void drawProgressIcon(QPainter& painter, const QRect& rect, const QString& resource, double progress);
 
     std::optional<fssm::parse::dsr::DSRCharacterInfo> m_character;
     QHash<QString, QPixmap> m_iconCache;

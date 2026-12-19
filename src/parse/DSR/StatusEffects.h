@@ -18,4 +18,8 @@ namespace fssm::parse::dsr {
     StatusAilment status_ailment(int32_t spEffectId);
     // "Poisoned", "Toxic", "Egg-head", ...; empty for Unknown.
     std::string_view status_ailment_name(StatusAilment ailment);
+    // How far the ailment is, 0 to 1: the part of its duration left (1 for ailments that
+    // don't wear off), but how far grown parasite eggs are, 1 when ready to hatch.
+    // `remaining` is SavedSpEffect::remaining.
+    float status_ailment_progress(int32_t spEffectId, float remaining);
 }

@@ -52,6 +52,7 @@ namespace {
     struct Ailment {
         QString icon;           // :/dsr_images/<icon>
         QString text;
+        double progress;        // 0 to 1
     };
 
     QString ailmentIcon(fssm::parse::dsr::StatusAilment ailment) {
@@ -69,7 +70,7 @@ namespace {
     }
 
     // Ailments the save keeps (they survive quitting), with the time left on those that
-    // wear off. Other saved effects are left out.
+    // wear off and the growth of parasite eggs. Other saved effects are left out.
     std::vector<Ailment> savedAilments(const fssm::parse::dsr::DSRCharacterInfo& c) {
         using fssm::parse::dsr::StatusAilment;
         std::vector<Ailment> ailments;
@@ -77,13 +78,17 @@ namespace {
         for (const auto& status : c.savedStatuses) {
             if (status.ailment == StatusAilment::Unknown) continue;
             QString text = fromView(fssm::parse::dsr::status_ailment_name(status.ailment));
-            if (status.remaining >= 0.0f && status.remaining < 1.0f) {
-                text += QString(" (%1% left)").arg(std::max(1, int(std::lround(status.remaining * 100.0f))));
+            const float progress = fssm::parse::dsr::status_ailment_progress(status.spEffectId, status.remaining);
+            const int percent = int(std::lround(progress * 100.0f));
+            if (status.ailment == StatusAilment::ParasiteEggs) {
+                text += QString(" (%1% grown)").arg(percent);
+            } else if (progress < 1.0f) {
+                text += QString(" (%1% left)").arg(std::max(1, percent));
             }
-            ailments.push_back({ailmentIcon(status.ailment), text});
+            ailments.push_back({ailmentIcon(status.ailment), text, progress});
             cursed |= status.ailment == StatusAilment::Curse;
         }
-        if (c.cursed && !cursed) ailments.push_back({ailmentIcon(StatusAilment::Curse), "Cursed"});
+        if (c.cursed && !cursed) ailments.push_back({ailmentIcon(StatusAilment::Curse), "Cursed", 1.0});
         return ailments;
     }
 
@@ -126,6 +131,22 @@ QPixmap CharacterInfoWidget::icon(const QString& resource, int size) {
     if (!pix.isNull()) pix = pix.scaled(size, size, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     m_iconCache.insert(key, pix);
     return pix;
+}
+
+void CharacterInfoWidget::drawProgressIcon(QPainter& painter, const QRect& rect, const QString& resource,
+                                           double progress) {
+    const QPixmap pix = icon(resource, rect.width());
+    const int filled = std::clamp(int(std::lround(progress * pix.height())), 0, pix.height());
+    const int empty = pix.height() - filled;
+    if (empty > 0) {
+        QPixmap dark = pix;
+        QPainter darkPainter(&dark);
+        darkPainter.setCompositionMode(QPainter::CompositionMode_SourceAtop);
+        darkPainter.fillRect(dark.rect(), QColor(0, 0, 0, 170));
+        darkPainter.end();
+        painter.drawPixmap(rect.topLeft(), dark, QRect(0, 0, pix.width(), empty));
+    }
+    painter.drawPixmap(rect.topLeft() + QPoint(0, empty), pix, QRect(0, empty, pix.width(), filled));
 }
 
 bool CharacterInfoWidget::event(QEvent* event) {
@@ -311,7 +332,7 @@ void CharacterInfoWidget::paintEvent(QPaintEvent* event) {
     // Ailment icons share the covenant's row.
     QRect ailmentRect(statusPanel.left() + pad, statusTop + (lineH - iconSize) / 2, iconSize, iconSize);
     for (const Ailment& ailment : savedAilments(c)) {
-        painter.drawPixmap(ailmentRect.topLeft(), icon(":/dsr_images/" + ailment.icon, iconSize));
+        drawProgressIcon(painter, ailmentRect, ":/dsr_images/" + ailment.icon, ailment.progress);
         m_ailmentIcons.push_back({ailmentRect, ailment.text});
         ailmentRect.translate(iconSize + px(8), 0);
     }
