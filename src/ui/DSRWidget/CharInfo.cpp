@@ -5,6 +5,7 @@
 #include <QPainter>
 #include <QStringList>
 #include <QWheelEvent>
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -46,18 +47,24 @@ namespace {
         return 0;
     }
 
-    // Ailments the save keeps (they survive quitting), "None" without any.
-    QString ailmentsText(const fssm::parse::dsr::DSRCharacterInfo& c) {
+    // Ailments the save keeps (they survive quitting) with the time left on those that
+    // wear off, "None" without any.
+    QStringList ailmentNames(const fssm::parse::dsr::DSRCharacterInfo& c) {
         using fssm::parse::dsr::StatusAilment;
         QStringList names;
         bool cursed = false;
         for (const auto& status : c.savedStatuses) {
             const std::string_view name = fssm::parse::dsr::status_ailment_name(status.ailment);
-            names.append(name.empty() ? QString("SpEffect %1").arg(status.spEffectId) : fromView(name));
+            QString text = name.empty() ? QString("SpEffect %1").arg(status.spEffectId) : fromView(name);
+            if (status.remaining >= 0.0f && status.remaining < 1.0f) {
+                text += QString(" (%1% left)").arg(std::max(1, int(std::lround(status.remaining * 100.0f))));
+            }
+            names.append(text);
             cursed |= status.ailment == StatusAilment::Curse;
         }
         if (c.cursed && !cursed) names.append("Cursed");
-        return names.isEmpty() ? QString("None") : names.join(", ");
+        if (names.isEmpty()) names.append("None");
+        return names;
     }
 
     const fssm::parse::dsr::BaseItem* findSpell(uint32_t spellId) {
@@ -150,14 +157,15 @@ void CharacterInfoWidget::paintEvent(QPaintEvent* event) {
         {"res_poison", "Poison Resist", QString::number(c.poisonRes)},
         {"res_curse", "Curse Resist", QString::number(c.curseRes)},
     };
-    const std::vector<StatRow> originRows = {
-        {"", "State", c.hollowState == 8 ? "Hollow" : "Human"},
-        {"", "Ailments", ailmentsText(c)},
-        {"", "Sex", c.gender == 1 ? "Male" : "Female"},
-        {"", "Class", label(DSR_CLASSES, c.classId)},
-        {"", "Physique", label(DSR_PHYSIQUE, c.physiqueId)},
-        {"", "Gift", label(DSR_GIFTS, c.giftId)},
-    };
+    std::vector<StatRow> originRows = {{"", "State", c.hollowState == 8 ? "Hollow" : "Human"}};
+    // One row per ailment, the label on the first.
+    for (const QString& name : ailmentNames(c)) {
+        originRows.push_back({"", originRows.size() == 1 ? "Ailments" : "", name});
+    }
+    originRows.push_back({"", "Sex", c.gender == 1 ? "Male" : "Female"});
+    originRows.push_back({"", "Class", label(DSR_CLASSES, c.classId)});
+    originRows.push_back({"", "Physique", label(DSR_PHYSIQUE, c.physiqueId)});
+    originRows.push_back({"", "Gift", label(DSR_GIFTS, c.giftId)});
     const int slotCount = attunementSlotCount(c.attunement);
 
     const auto rowsHeight = [&](const std::vector<StatRow>& rows) {

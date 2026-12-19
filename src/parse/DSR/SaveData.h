@@ -55,9 +55,11 @@ namespace fssm::parse::dsr {
         std::array<uint8_t, 14> unk_0cc;
         std::array<uint8_t, 10> covenantLevels; // +0x0da
         std::array<uint8_t, 12> unk_0e4;
-        uint32_t toxicResistance;               // +0x0f0
+        // What is left of each buildup gauge: hits lower it and it recovers over time up to
+        // a maximum the save doesn't hold (copied from the live player like hp).
+        uint32_t poisonResistance;              // +0x0f0
         uint32_t bleedResistance;
-        uint32_t poisonResistance;
+        uint32_t toxicResistance;
         uint32_t curseResistance;
         std::array<uint8_t, 3> unk_100;
         uint8_t covenantId;                     // +0x103
@@ -74,7 +76,7 @@ namespace fssm::parse::dsr {
     // SpEffectParam saveCategory (the entry's index); id -1 when none is active.
     struct SavedSpEffect {
         int32_t spEffectId;
-        float unk_04;           // 1.0 on the one sample (an egg-head)
+        float remaining;        // fraction of the duration left, 1.0 for effects without one
         uint64_t unk_08;
     };
     static_assert(sizeof(SavedSpEffect) == 0x10);

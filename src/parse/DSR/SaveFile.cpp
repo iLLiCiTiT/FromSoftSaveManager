@@ -162,7 +162,7 @@ namespace fssm::parse::dsr {
         std::vector<SavedStatus> statuses;
         for (const SavedSpEffect& effect : player.savedSpEffects) {
             if (effect.spEffectId <= 0) continue;
-            statuses.push_back({effect.spEffectId, status_ailment(effect.spEffectId)});
+            statuses.push_back({effect.spEffectId, status_ailment(effect.spEffectId), effect.remaining});
         }
         return statuses;
     }
@@ -210,9 +210,9 @@ namespace fssm::parse::dsr {
         ci.physiqueId = st.physiqueId;
         ci.giftId = st.giftId;
 
-        ci.toxicRes = st.toxicResistance;
-        ci.bleedRes = st.bleedResistance;
         ci.poisonRes = st.poisonResistance;
+        ci.bleedRes = st.bleedResistance;
+        ci.toxicRes = st.toxicResistance;
         ci.curseRes = st.curseResistance;
 
         ci.savedStatuses = saved_statuses(player);
