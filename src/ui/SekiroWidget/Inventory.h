@@ -17,7 +17,7 @@ namespace fssm::ui::sekiro {
 // panel and the status bar (Vitality, Attack Power, sen). The Skills tab shows
 // the five Acquire Skills trees with the skills the character has learned, the
 // Progress tab the bosses defeated and NPC progress, the Idols tab the Sculptor's
-// Idols found (WorldProgressWidget).
+// Idols found, the Pickups tab the world pickups (WorldProgressWidget).
 class InventoryWidget: public QWidget {
     Q_OBJECT
 public:
@@ -52,7 +52,7 @@ private:
     void updateScrollRange();
     int itemIndexAt(const QPoint& pos) const;      // list row, or skill node on the Skills tab
     bool skillPage() const;
-    bool worldPage() const;     // World or Idols, filled by a WorldProgressWidget
+    bool worldPage() const;     // World, Idols or Pickups, filled by a WorldProgressWidget
     QPoint nodeCenter(const fssm::parse::sekiro::SkillNode& node, int* nodeSize = nullptr) const;
     bool learned(const fssm::parse::sekiro::SkillNode& node) const;
     void selectPage(int page, int category);
@@ -85,5 +85,6 @@ private:
     PixmapCache m_cache;
     WorldProgressWidget* m_worldWidget = nullptr;
     WorldProgressWidget* m_idolsWidget = nullptr;
+    WorldProgressWidget* m_pickupsWidget = nullptr;
 };
 }
