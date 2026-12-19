@@ -4,6 +4,7 @@
 #include <QPaintEvent>
 
 #include "../../parse/Parse.h"
+#include "../Ailments.h"
 #include "../Utils.h"
 
 namespace fssm::ui::er {
@@ -48,13 +49,30 @@ private:
     QPixmap m_pix;
 };
 
+// Icons of the saved ailments and buildup, side by side; takes no room without any.
+class AilmentsWidget: public QWidget {
+    Q_OBJECT
+public:
+    explicit AilmentsWidget(QWidget* parent);
+    void setAilments(const std::vector<fssm::ui::AilmentIcon>& ailments);
+    QSize sizeHint() const override;
+protected:
+    bool event(QEvent* event) override;
+    void paintEvent(QPaintEvent* event) override;
+private:
+    std::vector<fssm::ui::AilmentIcon> m_ailments;
+    fssm::ui::IconToolTips m_toolTips;
+};
+
 class NameWidget: public QWidget {
     Q_OBJECT
 public:
     explicit NameWidget(QWidget* parent);
     void setText(QString text) { m_nameLabel->setText(text); }
+    void setAilments(const std::vector<fssm::ui::AilmentIcon>& ailments) { m_ailments->setAilments(ailments); }
 private:
     QLabel* m_nameLabel = nullptr;
+    AilmentsWidget* m_ailments = nullptr;
     NameSepWidget* m_sepWidget = nullptr;
 };
 

@@ -5,6 +5,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "../Ailments.h"
 #include "../ScrollHelper.h"
 #include "Painting.h"
 #include "WorldProgress.h"
@@ -26,6 +27,7 @@ public:
     QSize sizeHint() const override;
 
 protected:
+    bool event(QEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
@@ -75,6 +77,7 @@ private:
     // Spirit Emblems held; the game shows them on the HUD, not in the inventory.
     std::optional<fssm::parse::sekiro::InventoryItem> m_spiritEmblems;
     bool m_hasCharacter = false;
+    fssm::ui::IconToolTips m_toolTips;          // of the ailment icons
     int m_page = 0;                 // index into PAGES
     int m_category = 0;             // index into the page's categories
     fssm::ui::PaintedScroll m_scroll {this};    // item grid; range kept by updateScrollRange()

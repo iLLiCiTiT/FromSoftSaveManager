@@ -222,6 +222,14 @@ namespace fssm::parse::dsr {
         ci.toxicRes = st.toxicResistance;
         ci.curseRes = st.curseResistance;
 
+        // Poison and toxic have the same maximum, unless the Poisonbite Ring raises poison's;
+        // then neither is known. Bleed and curse have no counterpart.
+        constexpr uint32_t POISONBITE_RING = 110;
+        if (equip.chrAsm.leftRing != POISONBITE_RING && equip.chrAsm.rightRing != POISONBITE_RING) {
+            add_paired_buildup(ci.buildups, fssm::parse::StatusAilment::Poison, st.poisonResistance,
+                               fssm::parse::StatusAilment::Toxic, st.toxicResistance);
+        }
+
         ci.savedStatuses = saved_statuses(player);
         ci.cursed = st.cursed != 0;
 

@@ -1,6 +1,7 @@
 #include "SaveFile.h"
 
 #include <algorithm>
+#include <array>
 #include <stdexcept>
 #include <unordered_map>
 #include <utility>
@@ -37,6 +38,34 @@ namespace fssm::parse::ds2 {
         }
     }
 
+    namespace {
+        struct GaugeAilment {
+            size_t gauge;               // index into PlayerData::ailmentGauges
+            StatusAilment ailment;
+            uint32_t effectId;          // what the game applies when the gauge is full
+        };
+        // Gauges 2, 3, 4 and 6 are for ailments that aren't identified yet.
+        constexpr std::array<GaugeAilment, 3> GAUGE_AILMENTS = {{
+            {0, StatusAilment::Poison, 900100},
+            {1, StatusAilment::Bleed, 900200},
+            {5, StatusAilment::Toxic, 900600},
+        }};
+        constexpr float FULL_GAUGE = 100.0f;
+
+        void read_ailments(DS2CharacterInfo& ci, const PlayerData& player) {
+            for (const GaugeAilment& entry : GAUGE_AILMENTS) {
+                const auto& ids = player.effectIds;
+                if (std::find(ids.begin(), ids.end(), entry.effectId) != ids.end()) {
+                    ci.ailments.push_back({entry.ailment, static_cast<int32_t>(entry.effectId), 1.0f});
+                }
+                const float gauge = player.ailmentGauges[entry.gauge];
+                if (gauge > 0.0f && gauge <= FULL_GAUGE) {
+                    ci.buildups.push_back({entry.ailment, gauge / FULL_GAUGE});
+                }
+            }
+        }
+    }
+
     DS2SaveFile parse_ds2_file(const SL2File& sl2) {
         if (sl2.entries.size() <= CHARACTER_ENTRY_OFFSET + CHARACTER_SLOTS) {
             throw std::runtime_error("DS2 save has too few entries");
@@ -65,6 +94,7 @@ namespace fssm::parse::ds2 {
                 ci.souls = player->souls;
                 ci.soulMemory = player->soulMemory;
                 ci.hp = player->hp;
+                read_ailments(ci, *player);
             }
             if (const auto inventory = read_inventory(character)) {
                 ci.inventoryItems = decode_inventory(*inventory);

@@ -34,6 +34,7 @@ add_executable(FromSoftSaveManager
 
         src/parse/Utils.cpp
         src/parse/SL2File.cpp
+        src/parse/StatusEffects.cpp
         src/parse/DSR/Items.cpp
         src/parse/DSR/SaveFile.cpp
         src/parse/DSR/SaveData.cpp
@@ -81,6 +82,7 @@ add_executable(FromSoftSaveManager
         src/ui/SquareButton.h
         src/ui/NiceCheckbox.cpp
         src/ui/Utils.cpp
+        src/ui/Ailments.cpp
         src/ui/ScrollHelper.cpp
         src/ui/AudioNotifier.cpp
         src/ui/ConfigModel.cpp

@@ -59,6 +59,10 @@ void PlayerStatusWidget::setCharacter(const fssm::parse::ds2::DS2CharacterInfo* 
     update();
 }
 
+bool PlayerStatusWidget::event(QEvent* event) {
+    return m_toolTips.showFor(this, event) || QWidget::event(event);
+}
+
 void PlayerStatusWidget::resizeEvent(QResizeEvent* event) {
     QWidget::resizeEvent(event);
     m_iconCache.clear();
@@ -89,6 +93,20 @@ void PlayerStatusWidget::drawRow(QPainter& painter, const QRect& rect, const QSt
     drawOutlinedText(painter, text, Qt::AlignRight | Qt::AlignVCenter, value, TEXT_COLOR);
 }
 
+// Active ailments, then the gauges that are filling up.
+void PlayerStatusWidget::drawAilments(QPainter& painter, const QRect& rect) {
+    const int size = rect.height();
+    QRect iconRect(rect.topLeft(), QSize(size, size));
+    for (const auto& ailment : fssm::ui::ailmentIcons(m_char.ailments, m_char.buildups)) {
+        // The game has one icon for both poisons.
+        const QString name = ailment.name == "toxic" ? QString("poison") : ailment.name;
+        fssm::ui::drawProgressIcon(painter, iconRect.topLeft(), icon("ailment_" + name, size), ailment.progress,
+                                   ailment.fill);
+        m_toolTips.add(iconRect, ailment.text);
+        iconRect.translate(size + size / 4, 0);
+    }
+}
+
 void PlayerStatusWidget::drawSectionHeader(QPainter& painter, const QRect& rect, const QString& title) {
     QLinearGradient bg(rect.topLeft(), rect.bottomLeft());
     bg.setColorAt(0.0, HEADER_TOP);
@@ -101,6 +119,7 @@ void PlayerStatusWidget::drawSectionHeader(QPainter& painter, const QRect& rect,
 }
 
 void PlayerStatusWidget::paintEvent(QPaintEvent* event) {
+    m_toolTips.clear();
     QPainter painter(this);
     painter.setClipRect(event->rect());
     painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
@@ -182,5 +201,7 @@ void PlayerStatusWidget::paintEvent(QPaintEvent* event) {
         const QRect row(perfCol.left() + gap, rowsTop + int(i) * rowPitch, perfCol.width() - 2 * gap, rowH);
         drawRow(painter, row, perf[i][0], perf[i][1], perf[i][2]);
     }
+    drawAilments(painter, QRect(perfCol.left() + gap, rowsTop + int(perf.size()) * rowPitch + gap,
+                                perfCol.width() - 2 * gap, int(rowH * 1.2)));
 }
 }

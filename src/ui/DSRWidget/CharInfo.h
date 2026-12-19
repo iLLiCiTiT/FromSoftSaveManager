@@ -2,12 +2,11 @@
 
 #include <QHash>
 #include <QPixmap>
-#include <QRect>
 #include <QString>
 #include <QWidget>
 #include <optional>
-#include <vector>
 
+#include "../Ailments.h"
 #include "../ScrollHelper.h"
 #include "../../parse/DSR/SaveFile.h"
 
@@ -32,19 +31,11 @@ protected:
     void mouseReleaseEvent(QMouseEvent* event) override;
     void leaveEvent(QEvent* event) override;
 private:
-    // A painted ailment icon and its tooltip.
-    struct AilmentIcon {
-        QRect rect;
-        QString toolTip;
-    };
-
     QPixmap icon(const QString& resource, int size);
-    // The darkened icon with the original over its lower `progress` (0 to 1) part.
-    void drawProgressIcon(QPainter& painter, const QRect& rect, const QString& resource, double progress);
 
     std::optional<fssm::parse::dsr::DSRCharacterInfo> m_character;
     QHash<QString, QPixmap> m_iconCache;
-    std::vector<AilmentIcon> m_ailmentIcons;
+    fssm::ui::IconToolTips m_toolTips;          // of the ailment icons
     fssm::ui::PaintedScroll m_scroll {this};
 };
 }

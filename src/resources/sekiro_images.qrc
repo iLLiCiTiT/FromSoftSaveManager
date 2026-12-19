@@ -1,5 +1,9 @@
 <RCC>
     <qresource prefix="/sekiro_images">
+        <file alias="ailment_burn">images/sekiro/menu/ailment_burn.webp</file>
+        <file alias="ailment_enfeebled">images/sekiro/menu/ailment_enfeebled.webp</file>
+        <file alias="ailment_poison">images/sekiro/menu/ailment_poison.webp</file>
+        <file alias="ailment_terror">images/sekiro/menu/ailment_terror.webp</file>
         <file alias="bg">images/sekiro/menu/bg.webp</file>
         <file alias="arrow">images/sekiro/menu/arrow.webp</file>
         <file alias="category_cursor">images/sekiro/menu/category_cursor.webp</file>

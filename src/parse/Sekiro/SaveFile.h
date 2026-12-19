@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "../SL2File.h"
+#include "../StatusEffects.h"
 #include "Items.h"
 #include "SaveData.h"
 
@@ -29,6 +30,8 @@ namespace fssm::parse::sekiro {
         uint32_t posture = 0;
         uint32_t maxPosture = 0;
         uint32_t sen = 0;
+        std::vector<SavedAilment> ailments;
+        std::vector<AilmentBuildup> buildups;   // poison, burn and terror
         std::vector<InventoryItem> inventoryItems;
 
         // From the event flags, one per IDOLS / BOSSES entry (WorldProgress.h).

@@ -1,10 +1,8 @@
 #include "CharInfo.h"
 
-#include <QHelpEvent>
 #include <QMouseEvent>
 #include <QPaintEvent>
 #include <QPainter>
-#include <QToolTip>
 #include <QWheelEvent>
 #include <algorithm>
 #include <cmath>
@@ -53,6 +51,7 @@ namespace {
         QString icon;           // :/dsr_images/<icon>
         QString text;
         double progress;        // 0 to 1
+        fssm::ui::IconFill fill = fssm::ui::IconFill::FromBottom;
     };
 
     QString ailmentIcon(fssm::parse::dsr::StatusAilment ailment) {
@@ -70,7 +69,7 @@ namespace {
     }
 
     // Ailments the save keeps (they survive quitting), with the time left on those that
-    // wear off and the growth of parasite eggs. Other saved effects are left out.
+    // wear off and the growth of parasite eggs, then buildup. Other saved effects are left out.
     std::vector<Ailment> savedAilments(const fssm::parse::dsr::DSRCharacterInfo& c) {
         using fssm::parse::dsr::StatusAilment;
         std::vector<Ailment> ailments;
@@ -79,16 +78,19 @@ namespace {
             if (status.ailment == StatusAilment::Unknown) continue;
             QString text = fromView(fssm::parse::dsr::status_ailment_name(status.ailment));
             const float progress = fssm::parse::dsr::status_ailment_progress(status.spEffectId, status.remaining);
-            const int percent = int(std::lround(progress * 100.0f));
             if (status.ailment == StatusAilment::ParasiteEggs) {
-                text += QString(" (%1% grown)").arg(percent);
-            } else if (progress < 1.0f) {
-                text += QString(" (%1% left)").arg(std::max(1, percent));
+                text += QString(" (%1% grown)").arg(int(std::lround(progress * 100.0f)));
+            } else {
+                text = fssm::ui::ailmentText(text, progress);
             }
             ailments.push_back({ailmentIcon(status.ailment), text, progress});
             cursed |= status.ailment == StatusAilment::Curse;
         }
         if (c.cursed && !cursed) ailments.push_back({ailmentIcon(StatusAilment::Curse), "Cursed", 1.0});
+        for (const auto& buildup : c.buildups) {
+            ailments.push_back({"res_" + fssm::ui::ailmentIconName(buildup.ailment), fssm::ui::buildupText(buildup),
+                                buildup.progress, fssm::ui::IconFill::FromTop});
+        }
         return ailments;
     }
 
@@ -133,39 +135,12 @@ QPixmap CharacterInfoWidget::icon(const QString& resource, int size) {
     return pix;
 }
 
-void CharacterInfoWidget::drawProgressIcon(QPainter& painter, const QRect& rect, const QString& resource,
-                                           double progress) {
-    const QPixmap pix = icon(resource, rect.width());
-    const int filled = std::clamp(int(std::lround(progress * pix.height())), 0, pix.height());
-    const int empty = pix.height() - filled;
-    if (empty > 0) {
-        QPixmap dark = pix;
-        QPainter darkPainter(&dark);
-        darkPainter.setCompositionMode(QPainter::CompositionMode_SourceAtop);
-        darkPainter.fillRect(dark.rect(), QColor(0, 0, 0, 170));
-        darkPainter.end();
-        painter.drawPixmap(rect.topLeft(), dark, QRect(0, 0, pix.width(), empty));
-    }
-    painter.drawPixmap(rect.topLeft() + QPoint(0, empty), pix, QRect(0, empty, pix.width(), filled));
-}
-
 bool CharacterInfoWidget::event(QEvent* event) {
-    if (event->type() == QEvent::ToolTip) {
-        const auto* help = static_cast<QHelpEvent*>(event);
-        for (const AilmentIcon& ailment : m_ailmentIcons) {
-            if (!ailment.rect.contains(help->pos())) continue;
-            QToolTip::showText(help->globalPos(), ailment.toolTip, this, ailment.rect);
-            return true;
-        }
-        QToolTip::hideText();
-        event->ignore();
-        return true;
-    }
-    return QWidget::event(event);
+    return m_toolTips.showFor(this, event) || QWidget::event(event);
 }
 
 void CharacterInfoWidget::paintEvent(QPaintEvent* event) {
-    m_ailmentIcons.clear();
+    m_toolTips.clear();
     QPainter painter(this);
     painter.setClipRect(event->rect());
     painter.setRenderHint(QPainter::Antialiasing, true);
@@ -332,8 +307,9 @@ void CharacterInfoWidget::paintEvent(QPaintEvent* event) {
     // Ailment icons share the covenant's row.
     QRect ailmentRect(statusPanel.left() + pad, statusTop + (lineH - iconSize) / 2, iconSize, iconSize);
     for (const Ailment& ailment : savedAilments(c)) {
-        drawProgressIcon(painter, ailmentRect, ":/dsr_images/" + ailment.icon, ailment.progress);
-        m_ailmentIcons.push_back({ailmentRect, ailment.text});
+        fssm::ui::drawProgressIcon(painter, ailmentRect.topLeft(), icon(":/dsr_images/" + ailment.icon, iconSize),
+                                   ailment.progress, ailment.fill);
+        m_toolTips.add(ailmentRect, ailment.text);
         ailmentRect.translate(iconSize + px(8), 0);
     }
 

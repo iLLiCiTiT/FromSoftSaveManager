@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "../SL2File.h"
+#include "../StatusEffects.h"
 #include "Items.h"
 #include "SaveData.h"
 
@@ -24,6 +25,8 @@ namespace fssm::parse::ds2 {
         // vigor, endurance, vitality, attunement, strength, dexterity,
         // intelligence, faith, adaptability
         std::array<uint16_t, 9> stats{};
+        std::vector<SavedAilment> ailments;     // always with the full time left, it isn't saved
+        std::vector<AilmentBuildup> buildups;   // gauges that aren't empty
         std::vector<InventoryItem> inventoryItems;
         // From SaveDataEvent, one per BONFIRES / BOSSES entry (WorldProgress.h).
         std::vector<bool> bonfiresLit;

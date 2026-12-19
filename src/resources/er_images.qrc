@@ -1,5 +1,12 @@
 <RCC>
     <qresource prefix="/er_images">
+        <file alias="ailment_bleed">images/er/menu/ailment_bleed.webp</file>
+        <file alias="ailment_death_blight">images/er/menu/ailment_death_blight.webp</file>
+        <file alias="ailment_frost">images/er/menu/ailment_frost.webp</file>
+        <file alias="ailment_madness">images/er/menu/ailment_madness.webp</file>
+        <file alias="ailment_poison">images/er/menu/ailment_poison.webp</file>
+        <file alias="ailment_scarlet_rot">images/er/menu/ailment_scarlet_rot.webp</file>
+        <file alias="ailment_sleep">images/er/menu/ailment_sleep.webp</file>
         <file alias="arrow">images/er/menu/arrow.webp</file>
         <file alias="attrs_icon">images/er/menu/attrs_icon.webp</file>
         <file alias="bg">images/er/menu/bg.webp</file>

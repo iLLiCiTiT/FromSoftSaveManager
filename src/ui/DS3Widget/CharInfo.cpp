@@ -47,7 +47,12 @@ QPixmap CharacterInfoWidget::icon(const QString& name, int size) {
     return pix;
 }
 
+bool CharacterInfoWidget::event(QEvent* event) {
+    return m_toolTips.showFor(this, event) || QWidget::event(event);
+}
+
 void CharacterInfoWidget::paintEvent(QPaintEvent* event) {
+    m_toolTips.clear();
     QPainter painter(this);
     painter.setClipRect(event->rect());
     painter.setRenderHint(QPainter::Antialiasing, true);
@@ -70,13 +75,23 @@ void CharacterInfoWidget::paintEvent(QPaintEvent* event) {
     const QRect title(inner.left(), inner.top(), inner.width(), px(32));
     painter.setFont(serifFont(px(21)));
     drawShadowText(painter, title.adjusted(px(4), 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, "Player Status");
+    // Saved ailments and buildup follow it.
+    const int ailmentSize = px(26);
+    QRect ailmentRect(title.left() + px(4) + painter.fontMetrics().horizontalAdvance("Player Status") + px(14),
+                      title.top() + (title.height() - ailmentSize) / 2, ailmentSize, ailmentSize);
+    for (const auto& ailment : fssm::ui::ailmentIcons(c.ailments, c.buildups)) {
+        fssm::ui::drawProgressIcon(painter, ailmentRect.topLeft(), icon("ailment_" + ailment.name, ailmentSize),
+                                   ailment.progress, ailment.fill);
+        m_toolTips.add(ailmentRect, ailment.text);
+        ailmentRect.translate(ailmentSize + px(5), 0);
+    }
     drawShadowText(painter, title.adjusted(0, 0, -px(4), 0), Qt::AlignRight | Qt::AlignVCenter,
                    QString::fromStdU16String(c.name));
     drawGoldRule(painter, title.left(), title.right(), title.bottom() + 2, 220);
 
     const std::vector<StatRow> left = {
         {"attr_level", "Level", QString::number(c.level)},
-        {"", "Hollowing", QString::number(c.hollowing)},
+        {"attr_hollowing", "Hollowing", QString::number(c.hollowing)},
         {"attr_vigor", "Vigor", QString::number(c.vigor), true},
         {"attr_attunement", "Attunement", QString::number(c.attunement)},
         {"attr_endurance", "Endurance", QString::number(c.endurance)},
