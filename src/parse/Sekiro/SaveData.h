@@ -65,7 +65,7 @@ namespace fssm::parse::sekiro {
     };
 
 #pragma pack(push, 1)
-    // One slot of the item instance table (GaitemMan, FUN_140c364d0).
+    // One slot of the item instance table (GaitemMan).
     struct GaitemEntry {
         uint32_t handle;            // 0 when free
         uint32_t itemId;            // 0xFFFFFFFF when free
@@ -83,8 +83,8 @@ namespace fssm::parse::sekiro {
     };
     static_assert(sizeof(InventoryEntry) == 16);
 
-    // Item container (FUN_1407a8120 + FUN_140c3d920): normal items, key items and
-    // a third list sharing the key item count.
+    // Item container: normal items, key items and a third list sharing
+    // the key item count.
     struct ItemList {
         uint32_t unk_00;
         uint32_t capacity;          // 500 for the player inventory
@@ -96,12 +96,12 @@ namespace fssm::parse::sekiro {
     };
     static_assert(sizeof(ItemList) == 0x9010);
 
-    // EquipInventoryData of the player (PlayerGameData+0x278, FUN_14079e940).
+    // EquipInventoryData of the player (PlayerGameData+0x278).
     struct PlayerInventory {
         std::array<uint32_t, 25> unk_00;
-        std::array<uint32_t, 33> unk_64;    // FUN_1409cc6b0
+        std::array<uint32_t, 33> unk_64;
         ItemList items;
-        std::array<uint32_t, 33> unk_90f8;  // FUN_1407abbf0
+        std::array<uint32_t, 33> unk_90f8;
     };
     static_assert(sizeof(PlayerInventory) == 0x917c);
 

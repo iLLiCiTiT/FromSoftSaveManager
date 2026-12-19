@@ -31,8 +31,8 @@ namespace fssm::parse::sekiro {
         constexpr size_t PLAYER_MAX_POSTURE = 0x4e4;
         constexpr size_t PLAYER_ATTACK_POWER = 0x4f4;
         constexpr size_t PLAYER_SEN = 0x528;
-        // u32 per buildup gauge, what is left of it: poison, burn, terror and
-        // two unidentified ones (restored by FUN_140bda280).
+        // u32 per buildup gauge, what is left of it: poison, burn, terror and two
+        // unidentified ones.
         constexpr size_t PLAYER_RESISTANCES = 0x598;
         constexpr uint32_t MAX_RESISTANCE = 200;        // not saved; the same in every known save
 
