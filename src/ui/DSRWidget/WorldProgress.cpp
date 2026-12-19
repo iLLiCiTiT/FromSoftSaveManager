@@ -353,7 +353,7 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
             case RowKind::Heading: return (first ? 0 : px(32)) + headingH;
             case RowKind::Area: return areaGap + areaH;
             case RowKind::NpcStep: return stepH;
-            case RowKind::PickupItem: return itemH;
+            case RowKind::PickupItem: return row.detail.isEmpty() ? itemH : itemH + detailH;
             case RowKind::AreaLink: return linkH;
             default: return row.detail.isEmpty() ? lineH : lineH + detailH;
         }
@@ -415,17 +415,25 @@ void WorldProgressWidget::paintEvent(QPaintEvent* event) {
                 }
                 case RowKind::PickupItem: {
                     // Lined up with the item names of the pickup rows, without a mark.
+                    const QRect line(full.left(), full.top(), full.width(), itemH);
                     const int textLeft = x + px(20) + iconSize + px(16);
                     painter.setFont(textFont);
                     const QFontMetrics fm(painter.font());
                     int valueW = 0;
                     if (!row.value.isEmpty()) {
                         valueW = fm.horizontalAdvance(row.value) + px(20);
-                        drawShadowText(painter, full.adjusted(0, 0, -px(4), 0), Qt::AlignRight | Qt::AlignVCenter,
+                        drawShadowText(painter, line.adjusted(0, 0, -px(4), 0), Qt::AlignRight | Qt::AlignVCenter,
                                        row.value, row.done ? AREA_COLOR : DIM_TEXT_COLOR);
                     }
-                    drawShadowText(painter, QRect(textLeft, full.top(), full.right() - textLeft - valueW, full.height()),
+                    drawShadowText(painter, QRect(textLeft, line.top(), line.right() - textLeft - valueW, line.height()),
                                    Qt::AlignLeft | Qt::AlignVCenter, row.text, row.done ? TEXT_COLOR : DIM_TEXT_COLOR);
+                    if (!row.detail.isEmpty()) {
+                        // The dropper, under the last item of a drop.
+                        const QRect detailRect(textLeft, line.bottom() - px(3), full.right() - textLeft - px(4), detailH);
+                        painter.setFont(detailFont);
+                        drawShadowText(painter, detailRect, Qt::AlignLeft | Qt::AlignTop, row.detail,
+                                       row.done ? AREA_COLOR : DIM_TEXT_COLOR);
+                    }
                     break;
                 }
                 case RowKind::NpcStep: {
