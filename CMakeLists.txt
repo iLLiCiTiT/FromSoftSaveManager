@@ -40,6 +40,7 @@ add_executable(FromSoftSaveManager
         src/parse/DSR/EventFlags.cpp
         src/parse/DSR/BonfireDb.cpp
         src/parse/DSR/WorldProgress.cpp
+        src/parse/DSR/StatusEffects.cpp
         src/parse/DS2/SaveData.cpp
         src/parse/DS2/Items.cpp
         src/parse/DS2/ItemLookup.cpp

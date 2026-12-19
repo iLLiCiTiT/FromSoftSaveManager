@@ -55,9 +55,11 @@ namespace fssm::parse::dsr {
         std::array<uint8_t, 14> unk_0cc;
         std::array<uint8_t, 10> covenantLevels; // +0x0da
         std::array<uint8_t, 12> unk_0e4;
-        uint32_t toxicResistance;               // +0x0f0
+        // What is left of each buildup gauge: hits lower it and it recovers over time up to
+        // a maximum the save doesn't hold (copied from the live player like hp).
+        uint32_t poisonResistance;              // +0x0f0
         uint32_t bleedResistance;
-        uint32_t poisonResistance;
+        uint32_t toxicResistance;
         uint32_t curseResistance;
         std::array<uint8_t, 3> unk_100;
         uint8_t covenantId;                     // +0x103
@@ -70,12 +72,14 @@ namespace fssm::parse::dsr {
     static_assert(sizeof(PlayerGameDataStats) == 0x1a8);
 
     // PlayerGameData+0x1f0, written raw: 9 entries of 16 bytes (ctor inits id = -1).
-    struct PlayerGameDataUnkEntry {
-        int32_t id;
-        uint32_t unk_04;
+    // SpEffects that survive quitting (poison, toxic, parasite eggs, curse, ...), one per
+    // SpEffectParam saveCategory (the entry's index); id -1 when none is active.
+    struct SavedSpEffect {
+        int32_t spEffectId;
+        float remaining;        // fraction of the duration left, 1.0 for effects without one
         uint64_t unk_08;
     };
-    static_assert(sizeof(PlayerGameDataUnkEntry) == 0x10);
+    static_assert(sizeof(SavedSpEffect) == 0x10);
 
     // Equip slot order shared by EquipGameData::equipInventoryIndices and ChrAsm.
     enum class EquipSlot : uint8_t {
@@ -204,7 +208,7 @@ namespace fssm::parse::dsr {
     // NS_FRPG::PlayerGameData (variable size because of the trailing vector).
     struct PlayerGameData {
         PlayerGameDataStats stats;
-        std::array<PlayerGameDataUnkEntry, 9> unk_1f0;
+        std::array<SavedSpEffect, 9> savedSpEffects;
         EquipGameData equip;
         FaceData face;
         RepositoryData repository;

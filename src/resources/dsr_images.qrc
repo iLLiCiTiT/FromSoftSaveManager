@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/dsr_images">
+        <file alias="ailment_eggs">images/dsr/status_icons/ailment_eggs.webp</file>
         <file alias="attr_attunement">images/dsr/status_icons/attr_attunement.webp</file>
         <file alias="attr_dexterity">images/dsr/status_icons/attr_dexterity.webp</file>
         <file alias="attr_endurance">images/dsr/status_icons/attr_endurance.webp</file>
@@ -43,6 +44,7 @@
         <file alias="res_bleed">images/dsr/status_icons/res_bleed.webp</file>
         <file alias="res_curse">images/dsr/status_icons/res_curse.webp</file>
         <file alias="res_poison">images/dsr/status_icons/res_poison.webp</file>
+        <file alias="res_toxic">images/dsr/status_icons/res_toxic.webp</file>
         <file alias="seal_equipped">images/dsr/menu_icons/seal_equipped.webp</file>
         <file alias="selected_plate">images/dsr/menu_icons/selected_plate.webp</file>
         <file alias="stamina">images/dsr/status_icons/stamina.webp</file>

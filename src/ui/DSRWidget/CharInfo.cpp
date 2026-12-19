@@ -1,9 +1,12 @@
 #include "CharInfo.h"
 
+#include <QHelpEvent>
 #include <QMouseEvent>
 #include <QPaintEvent>
 #include <QPainter>
+#include <QToolTip>
 #include <QWheelEvent>
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -24,6 +27,7 @@ namespace {
         QString label;
         QString value;
         bool ruleBefore = false;    // the game separates stat groups with a rule
+        bool dim = false;           // dimmed value
     };
 
     QString fromView(std::string_view s) {
@@ -43,6 +47,44 @@ namespace {
             if (attunement >= minimum) return count;
         }
         return 0;
+    }
+
+    struct Ailment {
+        QString icon;           // :/dsr_images/<icon>
+        QString text;
+    };
+
+    QString ailmentIcon(fssm::parse::dsr::StatusAilment ailment) {
+        using fssm::parse::dsr::StatusAilment;
+        switch (ailment) {
+            case StatusAilment::Poison: return "res_poison";
+            case StatusAilment::Bleed: return "res_bleed";
+            case StatusAilment::Toxic: return "res_toxic";
+            case StatusAilment::ParasiteEggs:
+            case StatusAilment::EggHead: return "ailment_eggs";
+            case StatusAilment::Curse: return "res_curse";
+            case StatusAilment::Unknown: break;
+        }
+        return {};
+    }
+
+    // Ailments the save keeps (they survive quitting), with the time left on those that
+    // wear off. Other saved effects are left out.
+    std::vector<Ailment> savedAilments(const fssm::parse::dsr::DSRCharacterInfo& c) {
+        using fssm::parse::dsr::StatusAilment;
+        std::vector<Ailment> ailments;
+        bool cursed = false;
+        for (const auto& status : c.savedStatuses) {
+            if (status.ailment == StatusAilment::Unknown) continue;
+            QString text = fromView(fssm::parse::dsr::status_ailment_name(status.ailment));
+            if (status.remaining >= 0.0f && status.remaining < 1.0f) {
+                text += QString(" (%1% left)").arg(std::max(1, int(std::lround(status.remaining * 100.0f))));
+            }
+            ailments.push_back({ailmentIcon(status.ailment), text});
+            cursed |= status.ailment == StatusAilment::Curse;
+        }
+        if (c.cursed && !cursed) ailments.push_back({ailmentIcon(StatusAilment::Curse), "Cursed"});
+        return ailments;
     }
 
     const fssm::parse::dsr::BaseItem* findSpell(uint32_t spellId) {
@@ -86,7 +128,23 @@ QPixmap CharacterInfoWidget::icon(const QString& resource, int size) {
     return pix;
 }
 
+bool CharacterInfoWidget::event(QEvent* event) {
+    if (event->type() == QEvent::ToolTip) {
+        const auto* help = static_cast<QHelpEvent*>(event);
+        for (const AilmentIcon& ailment : m_ailmentIcons) {
+            if (!ailment.rect.contains(help->pos())) continue;
+            QToolTip::showText(help->globalPos(), ailment.toolTip, this, ailment.rect);
+            return true;
+        }
+        QToolTip::hideText();
+        event->ignore();
+        return true;
+    }
+    return QWidget::event(event);
+}
+
 void CharacterInfoWidget::paintEvent(QPaintEvent* event) {
+    m_ailmentIcons.clear();
     QPainter painter(this);
     painter.setClipRect(event->rect());
     painter.setRenderHint(QPainter::Antialiasing, true);
@@ -115,7 +173,8 @@ void CharacterInfoWidget::paintEvent(QPaintEvent* event) {
     const QFont textFont = serifFont(px(28));
 
     const std::vector<StatRow> statusRows = {
-        {"", "Covenant", covenantTitle(c)},
+        // No label: the ailment icons are drawn on the left, below.
+        {"", "", c.covenantId == 0 ? QString("No covenant") : covenantTitle(c), false, c.covenantId == 0},
         {"attr_level", "Level", QString::number(c.level), true},
         {"attr_souls", "Souls", QString::number(c.souls)},
         {"attr_vitality", "Vitality", QString::number(c.vitality), true},
@@ -234,7 +293,7 @@ void CharacterInfoWidget::paintEvent(QPaintEvent* event) {
             const QFontMetrics fm(painter.font());
             const int valueW = std::min(fm.horizontalAdvance(row.value), line.right() - textLeft - px(60));
             drawShadowText(painter, QRect(line.right() - valueW + 1, line.top(), valueW, line.height()),
-                           Qt::AlignRight | Qt::AlignVCenter, row.value);
+                           Qt::AlignRight | Qt::AlignVCenter, row.value, row.dim ? DIM_TEXT_COLOR : TEXT_COLOR);
             drawShadowText(painter, QRect(textLeft, line.top(), line.right() - valueW - px(12) - textLeft, line.height()),
                            Qt::AlignLeft | Qt::AlignVCenter, row.label);
             y += lineH;
@@ -247,7 +306,15 @@ void CharacterInfoWidget::paintEvent(QPaintEvent* event) {
     const QRect nameBox(statusPanel.left() + pad, statusPanel.top() + pad, statusPanel.width() - 2 * pad, nameBoxH);
     drawNameBox(painter, nameBox);
     drawShadowText(painter, nameBox, Qt::AlignCenter, QString::fromStdU16String(c.name));
-    drawRows(statusRows, statusPanel, nameBox.bottom() + 1 + px(8));
+    const int statusTop = nameBox.bottom() + 1 + px(8);
+    drawRows(statusRows, statusPanel, statusTop);
+    // Ailment icons share the covenant's row.
+    QRect ailmentRect(statusPanel.left() + pad, statusTop + (lineH - iconSize) / 2, iconSize, iconSize);
+    for (const Ailment& ailment : savedAilments(c)) {
+        painter.drawPixmap(ailmentRect.topLeft(), icon(":/dsr_images/" + ailment.icon, iconSize));
+        m_ailmentIcons.push_back({ailmentRect, ailment.text});
+        ailmentRect.translate(iconSize + px(8), 0);
+    }
 
     // Vitals and attunement slots.
     drawPanelFrame(painter, vitalsPanel, s * 1.4);

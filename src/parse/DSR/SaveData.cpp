@@ -72,7 +72,7 @@ namespace fssm::parse::dsr {
         PlayerGameData read_player_game_data(SlotReader& r) {
             PlayerGameData p;
             r.read(p.stats);
-            r.read(p.unk_1f0);
+            r.read(p.savedSpEffects);
             r.read(p.equip);
             r.read(p.face);
             r.read(p.repository);
@@ -86,7 +86,7 @@ namespace fssm::parse::dsr {
 
         void write_player_game_data(SlotWriter& w, const PlayerGameData& p) {
             w.write(p.stats);
-            w.write(p.unk_1f0);
+            w.write(p.savedSpEffects);
             w.write(p.equip);
             w.write(p.face);
             w.write(p.repository);
