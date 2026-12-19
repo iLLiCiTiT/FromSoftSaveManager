@@ -65,6 +65,7 @@ add_executable(FromSoftSaveManager
         src/parse/EldenRing/ItemLookup.cpp
         src/parse/EldenRing/EventFlags.cpp
         src/parse/EldenRing/WorldProgress.cpp
+        src/parse/EldenRing/Pickups.cpp
         src/parse/EldenRing/NpcProgress.cpp
         src/parse/EldenRing/PlaceNames.cpp
 

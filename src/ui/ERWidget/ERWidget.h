@@ -44,4 +44,5 @@ private:
     fssm::ui::er::InventoryWidget* m_inventoryWidget = nullptr;
     fssm::ui::er::WorldProgressWidget* m_worldWidget = nullptr;
     fssm::ui::er::WorldProgressWidget* m_gracesWidget = nullptr;
+    fssm::ui::er::WorldProgressWidget* m_pickupsWidget = nullptr;
 };
