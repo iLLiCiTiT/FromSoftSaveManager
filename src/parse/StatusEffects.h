@@ -1,0 +1,58 @@
+#pragma once
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <string_view>
+#include <vector>
+
+// Ailments kept in Dark Souls III, Sekiro and Elden Ring saves.
+namespace fssm::parse {
+    // Entry of the PlayerGameData list of active SpEffects that survive quitting. An
+    // effect's index in the list is the saveCategory of its SpEffectParam row.
+    struct SavedSpEffect {
+        int32_t spEffectId;     // -1 when the slot is empty
+        float remaining;        // part of the duration left, 1.0 when it has none
+        uint64_t unk_08;
+    };
+    static_assert(sizeof(SavedSpEffect) == 0x10);
+
+    enum class StatusAilment : uint8_t {
+        Unknown,        // not an ailment
+        Poison,
+        Bleed,
+        Toxic,
+        ScarletRot,
+        Curse,
+        Frostbite,
+        DeathBlight,
+        Sleep,
+        Madness,
+        Burn,
+        Terror,
+        Enfeebled,
+    };
+
+    struct SavedAilment {
+        StatusAilment ailment;
+        int32_t spEffectId;
+        float remaining;        // part of the duration left, 0 to 1
+    };
+
+    // "Poisoned", "Toxic", ...; empty for Unknown.
+    std::string_view status_ailment_name(StatusAilment ailment);
+
+    // 0 to 1; values that aren't a part of a duration count as a full one.
+    float clamp_remaining(float remaining);
+
+    // The ailments in a save's list; `slotAilments` says which one each index (saveCategory) holds.
+    template <size_t N>
+    std::vector<SavedAilment> saved_ailments(const std::array<SavedSpEffect, N>& effects,
+                                             const std::array<StatusAilment, N>& slotAilments) {
+        std::vector<SavedAilment> ailments;
+        for (size_t i = 0; i < N; ++i) {
+            if (effects[i].spEffectId <= 0 || slotAilments[i] == StatusAilment::Unknown) continue;
+            ailments.push_back({slotAilments[i], effects[i].spEffectId, clamp_remaining(effects[i].remaining)});
+        }
+        return ailments;
+    }
+}

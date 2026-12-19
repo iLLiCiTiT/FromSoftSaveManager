@@ -24,12 +24,21 @@ namespace fssm::parse::sekiro {
         constexpr size_t PROFILE_ATTACK_POWER = 0x224;  // u32
 
         // PlayerGameData record of a character entry.
+        constexpr size_t PLAYER_SP_EFFECTS = 0x4;       // SavedSpEffect per saveCategory
         constexpr size_t PLAYER_HP = 0x4c4;             // u32 current, max, base max
         constexpr size_t PLAYER_MAX_HP = 0x4c8;
         constexpr size_t PLAYER_POSTURE = 0x4e0;        // u32 current, max, base max
         constexpr size_t PLAYER_MAX_POSTURE = 0x4e4;
         constexpr size_t PLAYER_ATTACK_POWER = 0x4f4;
         constexpr size_t PLAYER_SEN = 0x528;
+
+        // Ailment per saveCategory, from its SpEffectParam rows. Shock isn't saved; categories
+        // 4, 5, 6, 7 and 9 hold effects that aren't ailments.
+        constexpr std::array<StatusAilment, 11> AILMENT_SLOTS = {
+            StatusAilment::Poison, StatusAilment::Burn, StatusAilment::Terror, StatusAilment::Unknown,
+            StatusAilment::Unknown, StatusAilment::Unknown, StatusAilment::Unknown, StatusAilment::Unknown,
+            StatusAilment::Unknown, StatusAilment::Unknown, StatusAilment::Enfeebled,
+        };
 
         // Seconds between 1601-01-01 (FILETIME epoch) and 1970-01-01.
         constexpr int64_t FILETIME_UNIX_OFFSET = 11644473600LL;
@@ -183,6 +192,8 @@ namespace fssm::parse::sekiro {
                 ci.posture = read_or<uint32_t>(data, PLAYER_POSTURE, 0);
                 ci.maxPosture = read_or<uint32_t>(data, PLAYER_MAX_POSTURE, 0);
                 ci.sen = read_or<uint32_t>(data, PLAYER_SEN, 0);
+                ci.ailments = saved_ailments(
+                    read_or<std::array<SavedSpEffect, AILMENT_SLOTS.size()>>(data, PLAYER_SP_EFFECTS, {}), AILMENT_SLOTS);
                 // The summary of the last slot ends before its attack power.
                 ci.attackPower = read_or<uint32_t>(data, PLAYER_ATTACK_POWER, ci.attackPower);
             }

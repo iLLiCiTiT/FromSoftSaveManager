@@ -160,7 +160,7 @@ namespace fssm::parse::ds3 {
             p.gaitems.reserve(GAITEM_COUNT);
             for (size_t i = 0; i < GAITEM_COUNT; ++i) p.gaitems.push_back(read_gaitem(r));
             r.read(p.stats);
-            r.read(p.unk_150);
+            r.read(p.savedSpEffects);
             p.equip = read_equip_game_data(r);
             r.read(p.face);
             p.storage = read_inventory(r);
@@ -175,7 +175,7 @@ namespace fssm::parse::ds3 {
             ensure(p.gaitems.size() == GAITEM_COUNT, "gaitem count");
             for (const auto& g : p.gaitems) write_gaitem(w, g);
             w.write(p.stats);
-            w.write(p.unk_150);
+            w.write(p.savedSpEffects);
             write_equip_game_data(w, p.equip);
             w.write(p.face);
             write_inventory(w, p.storage);

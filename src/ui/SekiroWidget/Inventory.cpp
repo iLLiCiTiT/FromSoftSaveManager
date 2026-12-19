@@ -347,7 +347,12 @@ QPixmap InventoryWidget::itemIcon(const InventoryItem& item, int size) {
     return m_cache.fit(":/sekiro_inv_images/" + label(item.baseItem.image), QSize(size, size));
 }
 
+bool InventoryWidget::event(QEvent* event) {
+    return m_toolTips.showFor(this, event) || QWidget::event(event);
+}
+
 void InventoryWidget::paintEvent(QPaintEvent* event) {
+    m_toolTips.clear();
     QPainter painter(this);
     painter.setClipRect(event->rect());
     painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
@@ -569,11 +574,25 @@ void InventoryWidget::drawStatus(QPainter& painter) {
     const QFont font = serifFont(int(15 * s));
     painter.setFont(font);
 
+    // Saved ailments, left of the gauges, which make room for them. More than two share
+    // the width of two, so the HP and Posture numbers still fit.
+    const int ailmentH = hpPlate.height() - int(16 * s);
+    const int ailmentW = int(64 * s) / std::max(2, int(m_stats.ailments.size()));
+    int gaugesLeft = hpPlate.left() + int(12 * s);
+    for (const auto& ailment : m_stats.ailments) {
+        const QPixmap icon = m_cache.fit(":/sekiro_images/ailment_" + fssm::ui::ailmentIconName(ailment.ailment),
+                                         QSize(ailmentW, ailmentH));
+        const QRect iconRect(QPoint(gaugesLeft, hpPlate.top() + (hpPlate.height() - icon.height()) / 2), icon.size());
+        fssm::ui::drawProgressIcon(painter, iconRect.topLeft(), icon, ailment.remaining);
+        m_toolTips.add(iconRect, fssm::ui::ailmentText(ailment));
+        gaugesLeft += icon.width() + int(3 * s);
+    }
+
     // Vitality (HP) and Posture gauges.
     auto gauge = [&](int line, const char* name, uint32_t value, uint32_t maxValue, const QColor& color) {
         const int rowH = (hpPlate.height() - int(10 * s)) / 2;
-        const QRect half(hpPlate.left() + int(12 * s), hpPlate.top() + int(5 * s) + line * rowH,
-                         hpPlate.width() - int(24 * s), rowH);
+        const QRect half(gaugesLeft, hpPlate.top() + int(5 * s) + line * rowH,
+                         hpPlate.right() + 1 - int(12 * s) - gaugesLeft, rowH);
         const int labelW = QFontMetrics(font).horizontalAdvance("Posture") + int(10 * s);
         drawShadowText(painter, QRect(half.left(), half.top(), labelW, half.height()), Qt::AlignLeft | Qt::AlignVCenter, name);
         const QString numbers = QString("%1/%2").arg(value).arg(maxValue);

@@ -1,5 +1,10 @@
 <RCC>
     <qresource prefix="/ds3_images">
+        <file alias="ailment_bleed">images/ds3/status_icons/ailment_bleed.webp</file>
+        <file alias="ailment_curse">images/ds3/status_icons/ailment_curse.webp</file>
+        <file alias="ailment_frost">images/ds3/status_icons/ailment_frost.webp</file>
+        <file alias="ailment_poison">images/ds3/status_icons/ailment_poison.webp</file>
+        <file alias="ailment_toxic">images/ds3/status_icons/ailment_toxic.webp</file>
         <file alias="attr_attunement">images/ds3/status_icons/attr_attunement.webp</file>
         <file alias="attr_bleed_res">images/ds3/status_icons/attr_bleed_res.webp</file>
         <file alias="attr_curse_res">images/ds3/status_icons/attr_curse_res.webp</file>
@@ -8,6 +13,7 @@
         <file alias="attr_faith">images/ds3/status_icons/attr_faith.webp</file>
         <file alias="attr_fp">images/ds3/status_icons/attr_fp.webp</file>
         <file alias="attr_frost_res">images/ds3/status_icons/attr_frost_res.webp</file>
+        <file alias="attr_hollowing">images/ds3/status_icons/attr_hollowing.webp</file>
         <file alias="attr_hp">images/ds3/status_icons/attr_hp.webp</file>
         <file alias="attr_intelligence">images/ds3/status_icons/attr_intelligence.webp</file>
         <file alias="attr_level">images/ds3/status_icons/attr_level.webp</file>

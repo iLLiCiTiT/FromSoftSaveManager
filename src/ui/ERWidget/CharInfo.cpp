@@ -3,18 +3,68 @@
 #include <QVBoxLayout>
 
 namespace fssm::ui::er {
+namespace {
+    constexpr int AILMENT_ICON_SIZE = 24;
+    constexpr int AILMENT_SPACING = 4;
+}
+
+AilmentsWidget::AilmentsWidget(QWidget* parent): QWidget(parent) {
+    setAttribute(Qt::WA_TranslucentBackground, true);
+    setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    hide();
+}
+
+void AilmentsWidget::setAilments(const std::vector<fssm::parse::SavedAilment>& ailments) {
+    m_ailments = ailments;
+    setVisible(!m_ailments.empty());
+    updateGeometry();
+    update();
+}
+
+QSize AilmentsWidget::sizeHint() const {
+    return QSize(int(m_ailments.size()) * (AILMENT_ICON_SIZE + AILMENT_SPACING), AILMENT_ICON_SIZE);
+}
+
+bool AilmentsWidget::event(QEvent* event) {
+    return m_toolTips.showFor(this, event) || QWidget::event(event);
+}
+
+void AilmentsWidget::paintEvent(QPaintEvent* event) {
+    m_toolTips.clear();
+    QPainter painter(this);
+    painter.setClipRect(event->rect());
+    QRect iconRect(0, 0, AILMENT_ICON_SIZE, AILMENT_ICON_SIZE);
+    for (const auto& ailment : m_ailments) {
+        const QPixmap icon = QPixmap(":/er_images/ailment_" + fssm::ui::ailmentIconName(ailment.ailment))
+                                 .scaled(iconRect.size(), Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        fssm::ui::drawProgressIcon(painter, iconRect.topLeft() + QPoint(0, (iconRect.height() - icon.height()) / 2),
+                                   icon, ailment.remaining);
+        m_toolTips.add(iconRect, fssm::ui::ailmentText(ailment));
+        iconRect.translate(AILMENT_ICON_SIZE + AILMENT_SPACING, 0);
+    }
+}
+
 NameWidget::NameWidget(QWidget* parent): QWidget(parent) {
     setAttribute(Qt::WA_TranslucentBackground, true);
 
     m_nameLabel = new QLabel(this);
     m_nameLabel->setAttribute(Qt::WA_TranslucentBackground, true);
 
+    m_ailments = new AilmentsWidget(this);
+    m_nameLabel->setMinimumHeight(m_ailments->sizeHint().height());     // same height with and without icons
+
     m_sepWidget = new NameSepWidget(this);
+
+    QHBoxLayout* nameLayout = new QHBoxLayout();
+    nameLayout->setContentsMargins(0, 0, 0, 0);
+    nameLayout->setSpacing(4);
+    nameLayout->addWidget(m_nameLabel, 1);
+    nameLayout->addWidget(m_ailments, 0);
 
     QVBoxLayout* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
-    layout->addWidget(m_nameLabel, 0);
+    layout->addLayout(nameLayout, 0);
     layout->addWidget(m_sepWidget, 0);
 }
 
@@ -156,6 +206,7 @@ void CharacterStatusWidget::setCharacter(const fssm::parse::er::ERCharacterInfo*
     runesValue.push_back(QString::number(charInfo->earnedRunes));
     runesValue.push_back(")");
     m_nameLabel->setText(QString::fromStdU16String(charInfo->name));
+    m_nameLabel->setAilments(charInfo->ailments);
     m_levelValueW->setText(QString::number(charInfo->level));
     m_runesValueW->setText(runesValue);
     m_vigorValueW->setText(QString::number(charInfo->vigor));
@@ -181,6 +232,7 @@ void CharacterStatusWidget::setCharacter(const fssm::parse::er::ERCharacterInfo*
 
 void CharacterStatusWidget::setEmpty() const {
     m_nameLabel->setText("< Empty >");
+    m_nameLabel->setAilments({});
     m_levelValueW->setText("");
     m_runesValueW->setText("");
     m_vigorValueW->setText("");

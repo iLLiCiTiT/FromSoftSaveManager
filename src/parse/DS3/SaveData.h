@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <vector>
 
+#include "../StatusEffects.h"
+
 namespace fssm::parse::ds3 {
 #pragma pack(push, 1)
 
@@ -92,14 +94,6 @@ namespace fssm::parse::ds3 {
         std::array<uint8_t, 0x4c> unk_0f4;
     };
     static_assert(sizeof(PlayerGameDataStats) == 0x140);
-
-    // PlayerGameData+0x150, written raw: 11 entries of 16 bytes (ctor inits id = -1).
-    struct PlayerGameDataUnkEntry {
-        int32_t id;
-        uint32_t unk_04;
-        uint64_t unk_08;
-    };
-    static_assert(sizeof(PlayerGameDataUnkEntry) == 0x10);
 
     // EquipGameData+0x88.
     struct ChrAsm {
@@ -199,7 +193,7 @@ namespace fssm::parse::ds3 {
     struct PlayerGameData {
         std::vector<GaitemEntry> gaitems;           // GAITEM_COUNT
         PlayerGameDataStats stats;
-        std::array<PlayerGameDataUnkEntry, 11> unk_150;
+        std::array<SavedSpEffect, 11> savedSpEffects;       // +0x150, indexed by saveCategory
         EquipGameData equip;
         FaceData face;
         EquipInventoryData storage;                 // *(+0x7b0), storage box

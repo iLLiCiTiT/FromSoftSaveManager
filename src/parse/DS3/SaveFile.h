@@ -6,6 +6,7 @@
 #include <string_view>
 #include "Items.h"
 #include "../SL2File.h"
+#include "../StatusEffects.h"
 
 namespace fssm::parse::ds3 {
     struct InventoryItem {
@@ -63,6 +64,7 @@ namespace fssm::parse::ds3 {
         uint32_t poisonRes;
         uint32_t curseRes;
         uint32_t frostRes;
+        std::vector<SavedAilment> ailments;
 
         uint8_t hollowing;
         uint8_t estusMax;

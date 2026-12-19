@@ -247,6 +247,14 @@ namespace fssm::parse::ds3 {
             return collected;
         }
 
+        // Ailment per saveCategory, from the stateInfo of its SpEffectParam rows. Categories 4,
+        // 5, 7 and 8 hold effects that aren't ailments.
+        constexpr std::array<StatusAilment, 11> AILMENT_SLOTS = {
+            StatusAilment::Poison, StatusAilment::Bleed, StatusAilment::Toxic, StatusAilment::Unknown,
+            StatusAilment::Unknown, StatusAilment::Unknown, StatusAilment::Curse, StatusAilment::Unknown,
+            StatusAilment::Unknown, StatusAilment::Frostbite, StatusAilment::Unknown,
+        };
+
         DS3CharacterInfo character_info(const CharacterSlot& slot, const ProfileSummaryEntry& profile, uint8_t index) {
             const auto& st = slot.player.stats;
             const EquippedSet equipped = equipped_set(slot.player.equip);
@@ -278,6 +286,7 @@ namespace fssm::parse::ds3 {
                 .poisonRes = st.poisonResistance,
                 .curseRes = st.curseResistance,
                 .frostRes = st.frostResistance,
+                .ailments = saved_ailments(slot.player.savedSpEffects, AILMENT_SLOTS),
                 .hollowing = st.hollowing,
                 .estusMax = st.estusMax,
                 .ashenEstusMax = st.ashenEstusMax,

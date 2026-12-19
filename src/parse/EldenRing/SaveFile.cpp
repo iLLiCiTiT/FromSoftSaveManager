@@ -58,8 +58,18 @@ namespace {
 // regions (count + count x 4), ride game data (0x28), 1 + 0x40 + 12 bytes, menu
 // profile (0x1008), trophy equip data (0x34), GaItemData (8 + 0x1b58 x 16), tutorial
 // data (0x408) and 0x1d bytes.
+constexpr size_t SP_EFFECTS_OFFSET = 0x1b0;
 constexpr size_t EQUIPPED_HANDLES_OFFSET = 0x34c;
 constexpr size_t INVENTORY_OFFSET = 0x3a4;
+
+// Ailment per SpEffect index (the saveCategory of its SpEffectParam row), from the rows'
+// stateInfo. Categories 5, 7 and 8 hold effects that aren't ailments.
+constexpr std::array<StatusAilment, 13> AILMENT_SLOTS = {
+    StatusAilment::Poison, StatusAilment::Bleed, StatusAilment::ScarletRot, StatusAilment::Unknown,
+    StatusAilment::Unknown, StatusAilment::Unknown, StatusAilment::DeathBlight, StatusAilment::Unknown,
+    StatusAilment::Unknown, StatusAilment::Frostbite, StatusAilment::Unknown, StatusAilment::Sleep,
+    StatusAilment::Madness,
+};
 
 // From the end of the storage chest; false when the region doesn't fit the slot.
 bool skipToEventFlags(ContentReader& reader) {
@@ -217,6 +227,10 @@ ERCharacterInfo parseERCharacter(const BND4Entry& entry, const UserData10& userD
 
     output.name = reader.read_u16_string(16);
 
+    std::array<SavedSpEffect, AILMENT_SLOTS.size()> spEffects {};
+    reader.seek(playerStart + SP_EFFECTS_OFFSET);
+    reader.copyTo(spEffects.data(), sizeof(spEffects));
+    output.ailments = saved_ailments(spEffects, AILMENT_SLOTS);
     reader.seek(playerStart + EQUIPPED_HANDLES_OFFSET);
     for (auto& handle : output.equippedHandles) handle = reader.read_u32_le();
     reader.seek(playerStart + INVENTORY_OFFSET);
