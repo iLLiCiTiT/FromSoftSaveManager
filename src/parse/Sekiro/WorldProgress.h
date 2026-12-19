@@ -48,6 +48,36 @@ namespace fssm::parse::sekiro {
         std::string_view name;
     };
 
+    // How a pickup is obtained.
+    enum class PickupSource : uint8_t {
+        Ground,
+        Chest,
+        BirdNest,
+        Underwater,
+        BossDrop,
+        EnemyDrop,                      // an enemy that doesn't come back
+        NpcDrop,
+        NpcGiftOrDrop,                  // given in conversation, or dropped when the NPC is killed
+    };
+
+    struct PickupItem {
+        std::string_view name;
+        uint16_t amount;
+    };
+
+    // A one-time world pickup: an ItemLotParam lot (with the lots chained to it) that a map
+    // or a script places, or a kill drops.
+    struct Pickup {
+        uint32_t flagId;                // set once picked up
+        uint8_t area;                   // index into PICKUP_AREAS
+        PickupSource source;
+        uint32_t dropperId;             // same for all pickups of one kill, 0 when not a drop
+        std::string_view dropper;       // the enemy or NPC
+        std::string_view note;          // when it is there or where exactly, if there is more to say
+        uint16_t firstItem;             // index into PICKUP_ITEMS
+        uint8_t itemCount;
+    };
+
     // Areas of the idol travel menu, in menu order.
     extern const std::array<std::string_view, 9> AREAS;
     // Sculptor's Idols in travel menu order.
@@ -62,4 +92,13 @@ namespace fssm::parse::sekiro {
     extern const std::array<NpcStep, 38> NPC_STEPS;
     // The ten prosthetic tools, in menu order.
     extern const std::array<ProstheticTool, 10> PROSTHETIC_TOOLS;
+    // Areas of the pickups in travel menu order, then "NPC drops".
+    extern const std::array<std::string_view, 12> PICKUP_AREAS;
+    // Items of the pickups.
+    extern const std::array<PickupItem, 677> PICKUP_ITEMS;
+    // One-time pickups by area: placed ones, then drops (pickups of one kill in a row).
+    // Generated from ItemLotParam, NpcParam, the maps (MSB) and their scripts (EMEVD). Not
+    // in: gifts from conversations only, story rewards, random drops and what New Game+
+    // gives in place of items the character already has.
+    extern const std::array<Pickup, 662> PICKUPS;
 }

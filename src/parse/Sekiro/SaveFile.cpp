@@ -68,6 +68,15 @@ namespace fssm::parse::sekiro {
             return found;
         }
 
+        std::vector<bool> collected_pickups(EventFlagView eventFlags) {
+            std::vector<bool> collected;
+            collected.reserve(PICKUPS.size());
+            for (const auto& pickup : PICKUPS) {
+                collected.push_back(get_event_flag(eventFlags, pickup.flagId).value_or(false));
+            }
+            return collected;
+        }
+
         std::vector<bool> defeated_bosses(EventFlagView eventFlags) {
             std::vector<bool> defeated;
             defeated.reserve(BOSSES.size());
@@ -184,6 +193,7 @@ namespace fssm::parse::sekiro {
             const auto eventFlags = event_flags(character);
             ci.idolsFound = found_idols(eventFlags);
             ci.bossesDefeated = defeated_bosses(eventFlags);
+            ci.pickupsCollected = collected_pickups(eventFlags);
             for (const auto& npc : NPCS) {
                 ci.npcStates.push_back(npc_state(eventFlags, npc));
                 ci.npcStages.push_back(npc_stage(eventFlags, npc));

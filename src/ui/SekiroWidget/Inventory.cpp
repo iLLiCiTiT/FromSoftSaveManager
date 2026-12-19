@@ -31,8 +31,8 @@ namespace {
 
     // The game's inventory tabs, then its Acquire Skills screen: one category per
     // skill tree, in SkillNode::tree order, shown with the tree's Esoteric Text.
-    // World Progress and the idols have no categories (a WorldProgressWidget fills the page).
-    const std::array<Page, 4> PAGES = {{
+    // World Progress, the idols and the pickups have no categories (a WorldProgressWidget fills the page).
+    const std::array<Page, 5> PAGES = {{
         {"Inventory", {
             {"Quick Items", ":/sekiro_images/category_quick_items", {ItemCategory::QuickItems}},
             {"Key Items", ":/sekiro_images/category_key_items",
@@ -49,10 +49,12 @@ namespace {
         }},
         {"Progress", {}},
         {"Idols", {}},
+        {"Pickups", {}},
     }};
     constexpr int SKILLS_PAGE = 1;
     constexpr int WORLD_PAGE = 2;
     constexpr int IDOLS_PAGE = 3;
+    constexpr int PICKUPS_PAGE = 4;
     constexpr int SKILL_ROWS = 8;
     constexpr int SKILL_COLUMNS = 4;
 
@@ -119,6 +121,8 @@ InventoryWidget::InventoryWidget(QWidget* parent): QWidget(parent) {
     m_worldWidget->hide();
     m_idolsWidget = new WorldProgressWidget(WorldPage::Idols, this);
     m_idolsWidget->hide();
+    m_pickupsWidget = new WorldProgressWidget(WorldPage::Pickups, this);
+    m_pickupsWidget->hide();
 }
 
 QSize InventoryWidget::sizeHint() const {
@@ -130,6 +134,7 @@ void InventoryWidget::setCharacter(const fssm::parse::sekiro::SekiroCharacterInf
     m_stats = charInfo != nullptr ? *charInfo : fssm::parse::sekiro::SekiroCharacterInfo{};
     m_worldWidget->setProgress(m_stats);
     m_idolsWidget->setProgress(m_stats);
+    m_pickupsWidget->setProgress(m_stats);
     m_allItems = std::move(m_stats.inventoryItems);
     m_stats.inventoryItems.clear();
     m_heldItems.clear();
@@ -155,6 +160,7 @@ void InventoryWidget::selectPage(int page, int category) {
     m_selectedItem = m_visibleItems.empty() && m_treeNodes.empty() ? -1 : 0;
     m_worldWidget->setVisible(m_page == WORLD_PAGE && m_hasCharacter);
     m_idolsWidget->setVisible(m_page == IDOLS_PAGE && m_hasCharacter);
+    m_pickupsWidget->setVisible(m_page == PICKUPS_PAGE && m_hasCharacter);
     update();
 }
 
@@ -193,8 +199,10 @@ InventoryWidget::Layout InventoryWidget::computeLayout() const {
     const double s = l.scale;
     auto px = [s](double v) { return int(std::round(v * s)); };
 
-    const int tabW = px(130);
-    for (int i = 0; i < int(PAGES.size()); ++i) {
+    // Narrower when the tabs don't all fit.
+    const int tabCount = int(PAGES.size());
+    const int tabW = std::clamp((r.width() - 2 * px(16) - (tabCount - 1) * px(10)) / tabCount, px(60), px(130));
+    for (int i = 0; i < tabCount; ++i) {
         l.tabs.emplace_back(r.left() + px(16) + i * (tabW + px(10)), r.top(), tabW, px(34));
     }
     // The Acquire Skills screen has no status bar; the tree gets the room.
@@ -238,6 +246,7 @@ void InventoryWidget::resizeEvent(QResizeEvent* event) {
     const QRect worldRect = rect().adjusted(0, int(std::round(44 * s)), 0, -int(std::round(2 * s)));
     m_worldWidget->setGeometry(worldRect);
     m_idolsWidget->setGeometry(worldRect);
+    m_pickupsWidget->setGeometry(worldRect);
     updateScrollRange();
 }
 
@@ -246,7 +255,7 @@ bool InventoryWidget::skillPage() const {
 }
 
 bool InventoryWidget::worldPage() const {
-    return m_page == WORLD_PAGE || m_page == IDOLS_PAGE;
+    return m_page == WORLD_PAGE || m_page == IDOLS_PAGE || m_page == PICKUPS_PAGE;
 }
 
 bool InventoryWidget::learned(const SkillNode& node) const {
