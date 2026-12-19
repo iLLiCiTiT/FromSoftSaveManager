@@ -8,6 +8,7 @@
 #include "../SL2File.h"
 #include "Items.h"
 #include "SaveData.h"
+#include "StatusEffects.h"
 
 
 namespace fssm::parse::dsr {
@@ -31,6 +32,13 @@ namespace fssm::parse::dsr {
         Alive,
         Hostile,
         Dead,
+    };
+
+    // An active SpEffect kept in the save (PlayerGameData::savedSpEffects).
+    struct SavedStatus {
+        int32_t spEffectId;
+        StatusAilment ailment;
+        float remaining;        // fraction of the duration left, 1.0 for effects without one
     };
 
     struct DSRCharacterInfo {
@@ -68,10 +76,16 @@ namespace fssm::parse::dsr {
         uint8_t physiqueId;
         uint8_t giftId;
 
-        uint8_t toxicRes;
-        uint8_t bleedRes;
-        uint8_t poisonRes;
-        uint8_t curseRes;
+        // Current values, below the maximum while a status is building up.
+        uint32_t poisonRes;
+        uint32_t bleedRes;
+        uint32_t toxicRes;
+        uint32_t curseRes;
+
+        // Saved SpEffects (ailments that survive quitting), in save slot order.
+        std::vector<SavedStatus> savedStatuses;
+        // PlayerGameDataStats::cursed, set by the game while cursed.
+        bool cursed = false;
 
         uint8_t faceId;
         uint8_t hairStyleId;

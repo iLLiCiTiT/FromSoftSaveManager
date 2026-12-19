@@ -2,8 +2,11 @@
 
 #include <QHash>
 #include <QPixmap>
+#include <QRect>
+#include <QString>
 #include <QWidget>
 #include <optional>
+#include <vector>
 
 #include "../ScrollHelper.h"
 #include "../../parse/DSR/SaveFile.h"
@@ -21,6 +24,7 @@ public:
     explicit CharacterInfoWidget(QWidget* parent);
     void setCharacter(const fssm::parse::dsr::DSRCharacterInfo* charInfo);
 protected:
+    bool event(QEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
@@ -28,10 +32,17 @@ protected:
     void mouseReleaseEvent(QMouseEvent* event) override;
     void leaveEvent(QEvent* event) override;
 private:
+    // A painted ailment icon and its tooltip.
+    struct AilmentIcon {
+        QRect rect;
+        QString toolTip;
+    };
+
     QPixmap icon(const QString& resource, int size);
 
     std::optional<fssm::parse::dsr::DSRCharacterInfo> m_character;
     QHash<QString, QPixmap> m_iconCache;
+    std::vector<AilmentIcon> m_ailmentIcons;
     fssm::ui::PaintedScroll m_scroll {this};
 };
 }

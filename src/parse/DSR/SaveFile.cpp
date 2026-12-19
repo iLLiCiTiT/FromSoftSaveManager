@@ -166,6 +166,15 @@ namespace fssm::parse::dsr {
         return set;
     }
 
+    static std::vector<SavedStatus> saved_statuses(const PlayerGameData& player) {
+        std::vector<SavedStatus> statuses;
+        for (const SavedSpEffect& effect : player.savedSpEffects) {
+            if (effect.spEffectId <= 0) continue;
+            statuses.push_back({effect.spEffectId, status_ailment(effect.spEffectId), effect.remaining});
+        }
+        return statuses;
+    }
+
     static std::string_view place_name(uint32_t placeId) {
         auto it = std::lower_bound(PLACE_NAMES.begin(), PLACE_NAMES.end(), placeId,
                                    [](const PlaceName& place, uint32_t id) { return place.id < id; });
@@ -209,10 +218,13 @@ namespace fssm::parse::dsr {
         ci.physiqueId = st.physiqueId;
         ci.giftId = st.giftId;
 
-        ci.toxicRes = st.toxicResistance;
-        ci.bleedRes = st.bleedResistance;
         ci.poisonRes = st.poisonResistance;
+        ci.bleedRes = st.bleedResistance;
+        ci.toxicRes = st.toxicResistance;
         ci.curseRes = st.curseResistance;
+
+        ci.savedStatuses = saved_statuses(player);
+        ci.cursed = st.cursed != 0;
 
         ci.faceId = st.faceId;
         ci.hairStyleId = st.hairStyleId;
