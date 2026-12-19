@@ -50,4 +50,5 @@ private:
     fssm::ui::ds3::CharacterInfoWidget* m_charInfoWidget;
     fssm::ui::ds3::WorldProgressWidget* m_worldWidget;
     fssm::ui::ds3::WorldProgressWidget* m_bonfiresWidget;
+    fssm::ui::ds3::WorldProgressWidget* m_pickupsWidget;
 };

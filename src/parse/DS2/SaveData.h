@@ -215,10 +215,32 @@ namespace fssm::parse::ds2 {
     // Whether the bonfire (MapObjectBonfireParam row) is lit.
     bool is_bonfire_lit(const EventData& event, uint16_t bonfireId);
 
+#pragma pack(push, 1)
+    // State SaveDataObj keeps of a visited map's objects (ObjData::generators).
+    struct MapObjects {
+        struct State {
+            uint32_t id;                            // MapObjectInstanceParam row
+            uint8_t state;
+            std::array<uint8_t, 3> pad;
+        };
+        static constexpr size_t MAX_OBJECTS = 0xc0;
+        // Bit of treasure: the item was picked up (the game's IsGetObjItem condition).
+        static constexpr uint32_t OBTAINED = 1u << 24;
+
+        uint32_t mapCode;                           // 0xffffffff when unused (the rest is stale)
+        uint32_t count;
+        std::array<State, MAX_OBJECTS> objects;
+        std::array<uint32_t, MAX_OBJECTS> lots;     // ItemLotParam2_Other row, 0 until the item exists
+        // Bits 0-9: items of the lot, bits 10-19: the ones still there, bit 24: OBTAINED.
+        std::array<uint32_t, MAX_OBJECTS> treasure;
+    };
+    static_assert(sizeof(MapObjects) == 0xc08);
+#pragma pack(pop)
+
     // SaveDataObj payload: variable length.
     struct ObjData {
         std::vector<std::array<uint8_t, 0x6008>> maps;      // u32 count, max 3
-        std::vector<std::array<uint8_t, 0xc08>> generators; // u32 count (42)
+        std::vector<MapObjects> generators;                 // u32 count (42), one per map
         std::vector<uint8_t> unwritten;                     // stale bytes up to 0x31970
     };
 

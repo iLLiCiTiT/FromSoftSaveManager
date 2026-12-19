@@ -87,6 +87,8 @@ namespace fssm::parse::ds3 {
         std::vector<std::string_view> npcStages;
         // Done or not per NPC_STEPS entry.
         std::vector<bool> npcStepsDone;
+        // World pickups picked up, in the order of PICKUPS (WorldProgress.h).
+        std::vector<bool> pickupsCollected;
     };
 
     struct DS3SaveFile {

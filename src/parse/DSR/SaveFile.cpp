@@ -158,6 +158,13 @@ namespace fssm::parse::dsr {
         return done;
     }
 
+    static std::vector<bool> collected_pickups(const CharacterSlot& slot) {
+        std::vector<bool> collected;
+        collected.reserve(PICKUPS.size());
+        for (const auto& pickup : PICKUPS) collected.push_back(get_event_flag(slot, pickup.flagId).value_or(false));
+        return collected;
+    }
+
     static std::vector<SavedStatus> saved_statuses(const PlayerGameData& player) {
         std::vector<SavedStatus> statuses;
         for (const SavedSpEffect& effect : player.savedSpEffects) {
@@ -292,6 +299,7 @@ namespace fssm::parse::dsr {
         ci.npcStates = npc_states(slot);
         ci.npcStages = npc_stages(slot);
         ci.npcStepsDone = npc_steps_done(slot);
+        ci.pickupsCollected = collected_pickups(slot);
         return ci;
     }
 

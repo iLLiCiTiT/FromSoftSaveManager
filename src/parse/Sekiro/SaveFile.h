@@ -34,6 +34,8 @@ namespace fssm::parse::sekiro {
         // From the event flags, one per IDOLS / BOSSES entry (WorldProgress.h).
         std::vector<bool> idolsFound;
         std::vector<bool> bossesDefeated;
+        // From the event flags, one per PICKUPS entry: picked up.
+        std::vector<bool> pickupsCollected;
         // One per NPCS entry: its state and questline stage text (empty when no stage is set).
         std::vector<NpcState> npcStates;
         std::vector<std::string_view> npcStages;
